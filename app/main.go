@@ -1,7 +1,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/codecrafters-io/shell-starter-go/builtins"
@@ -13,23 +15,23 @@ func main() {
 		fmt.Print("$ ")
 
 		cmd, args, err := input.ReadInput()
-		if err != nil {
-			_, _ = os.Stderr.WriteString(err.Error() + "\n")
-			os.Exit(1)
+		if err == nil {
+			if command, found := builtins.Builtins[cmd]; found {
+				err = command(args, os.Stderr.WriteString)
+			} else {
+				_, err = os.Stderr.WriteString(
+					fmt.Sprintf("%s: command not found\n", cmd),
+				)
+			}
 		}
 
-		if "exit" == cmd {
-			break
-		} else if "echo" == cmd {
-			err = builtins.Echo(args, os.Stderr.WriteString)
-			if err != nil {
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				break
+			} else {
 				_, _ = os.Stderr.WriteString(err.Error() + "\n")
 				os.Exit(1)
 			}
-		} else {
-			_, _ = os.Stderr.WriteString(
-				fmt.Sprintf("%s: command not found\n", cmd),
-			)
 		}
 	}
 }
