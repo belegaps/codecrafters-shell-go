@@ -17,6 +17,10 @@ func main() {
 			os.Exit(1)
 		}
 
+		if strings.Compare(cmd, "exit") == 0 {
+			break
+		}
+
 		_, _ = os.Stderr.WriteString(fmt.Sprintf("%s: command not found\n", cmd))
 	}
 }
