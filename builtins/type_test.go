@@ -163,3 +163,41 @@ func TestMultiMatches(t *testing.T) {
 		t.Errorf("expected 'cmd is %s\\n'; got %q", oneCommand, outputs[0])
 	}
 }
+
+func TestNotFound(t *testing.T) {
+	tempDir := t.TempDir()
+	oneDir := path.Join(tempDir, "one")
+	twoDir := path.Join(tempDir, "two")
+
+	for _, dir := range []string{oneDir, twoDir} {
+		err := os.Mkdir(dir, 0755)
+		if err != nil {
+			t.Fatal("unable to set up test environment:", err)
+		}
+	}
+
+	env := map[string]string{
+		"PATH": strings.Join([]string{oneDir, twoDir}, ":"),
+	}
+
+	var outputs []string
+
+	expect := func(output string) (int, error) {
+		t.Helper()
+		outputs = append(outputs, output)
+		return 0, nil
+	}
+
+	err := Type(env, []string{"cmd"}, expect)
+	if err != nil {
+		t.Errorf("expected nil; got %v", err)
+	}
+
+	if len(outputs) != 1 {
+		t.Fatalf("expected 1 output; got %d", len(outputs))
+	}
+
+	if outputs[0] != "cmd: not found\n" {
+		t.Errorf("expected 'cmd: not found\\n'; got %q", outputs[0])
+	}
+}
