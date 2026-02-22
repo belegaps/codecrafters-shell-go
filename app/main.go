@@ -8,15 +8,17 @@ import (
 )
 
 func main() {
-	fmt.Print("$ ")
+	for {
+		fmt.Print("$ ")
 
-	cmd, err := readInput()
-	if err != nil {
-		_, _ = os.Stderr.WriteString(err.Error() + "\n")
-		os.Exit(1)
+		cmd, err := readInput()
+		if err != nil {
+			_, _ = os.Stderr.WriteString(err.Error() + "\n")
+			os.Exit(1)
+		}
+
+		_, _ = os.Stderr.WriteString(fmt.Sprintf("%s: command not found\n", cmd))
 	}
-
-	_, _ = os.Stderr.WriteString(fmt.Sprintf("%s: command not found\n", cmd))
 }
 
 func readInput() (string, error) {
