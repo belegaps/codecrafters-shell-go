@@ -1,4 +1,4 @@
-package main
+package builtins
 
 import (
 	"io"
@@ -19,7 +19,7 @@ func TestEcho(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := echo(tt.args, func(output string) (int, error) { return tt.validate(t, output) })
+			err := Echo(tt.args, func(output string) (int, error) { return tt.validate(t, output) })
 			if (err != nil) != tt.wantErr {
 				t.Errorf("echo() error = %v, wantErr %v", err, tt.wantErr)
 			}

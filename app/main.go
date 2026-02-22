@@ -3,12 +3,10 @@ package main
 import (
 	"fmt"
 	"os"
-	"strings"
 
+	"github.com/codecrafters-io/shell-starter-go/builtins"
 	"github.com/codecrafters-io/shell-starter-go/input"
 )
-
-type PrintFn func(string) (int, error)
 
 func main() {
 	for {
@@ -23,7 +21,7 @@ func main() {
 		if "exit" == cmd {
 			break
 		} else if "echo" == cmd {
-			err = echo(args, os.Stderr.WriteString)
+			err = builtins.Echo(args, os.Stderr.WriteString)
 			if err != nil {
 				_, _ = os.Stderr.WriteString(err.Error() + "\n")
 				os.Exit(1)
@@ -34,9 +32,4 @@ func main() {
 			)
 		}
 	}
-}
-
-func echo(args []string, print PrintFn) error {
-	_, err := print(fmt.Sprintf("%s\n", strings.Join(args, " ")))
-	return err
 }
