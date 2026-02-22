@@ -1,6 +1,10 @@
 package builtins
 
-type BuiltinFn func(args []string, print PrintFn) error
+type BuiltinFn func(
+	env map[string]string,
+	args []string,
+	print PrintFn,
+) error
 
 var Builtins = map[string]BuiltinFn{}
 
