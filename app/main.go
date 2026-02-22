@@ -1,10 +1,11 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/codecrafters-io/shell-starter-go/input"
 )
 
 type PrintFn func(string) (int, error)
@@ -13,7 +14,7 @@ func main() {
 	for {
 		fmt.Print("$ ")
 
-		cmd, args, err := readInput()
+		cmd, args, err := input.ReadInput()
 		if err != nil {
 			_, _ = os.Stderr.WriteString(err.Error() + "\n")
 			os.Exit(1)
@@ -33,24 +34,6 @@ func main() {
 			)
 		}
 	}
-}
-
-func readInput() (string, []string, error) {
-	input, err := bufio.NewReader(os.Stdin).ReadString('\n')
-	if err != nil {
-		return "", nil, err
-	}
-
-	cmd, args := splitInput(input)
-	return cmd, args, nil
-}
-
-func splitInput(input string) (string, []string) {
-	input, _ = strings.CutSuffix(input, "\n")
-
-	cmds := strings.Split(input, " ")
-
-	return cmds[0], cmds[1:]
 }
 
 func echo(args []string, print PrintFn) error {
