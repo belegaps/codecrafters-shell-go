@@ -2,7 +2,10 @@ package builtins
 
 type BuiltinFn func(args []string, print PrintFn) error
 
-var Builtins = map[string]BuiltinFn{
-	"echo": Echo,
-	"exit": Exit,
+var Builtins = map[string]BuiltinFn{}
+
+func init() {
+	Builtins["echo"] = Echo
+	Builtins["exit"] = Exit
+	Builtins["type"] = Type
 }
