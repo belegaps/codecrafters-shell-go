@@ -5,10 +5,13 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"strings"
 
 	"github.com/codecrafters-io/shell-starter-go/builtins"
+	"github.com/codecrafters-io/shell-starter-go/files"
 	"github.com/codecrafters-io/shell-starter-go/input"
+	"github.com/codecrafters-io/shell-starter-go/walk"
 )
 
 func main() {
@@ -22,14 +25,14 @@ func main() {
 			if command, found := builtins.Builtins[cmd]; found {
 				err = command(env, args, os.Stderr.WriteString)
 			} else {
-				_, err = os.Stderr.WriteString(
-					fmt.Sprintf("%s: command not found\n", cmd),
-				)
+				err = execute(env, cmd, args)
 			}
 		}
 
 		if err != nil {
-			if errors.Is(err, io.EOF) {
+			if os.IsNotExist(err) {
+				_, _ = os.Stderr.WriteString(fmt.Sprintf("%s: not found\n", cmd))
+			} else if errors.Is(err, io.EOF) {
 				break
 			} else {
 				_, _ = os.Stderr.WriteString(err.Error() + "\n")
@@ -37,6 +40,37 @@ func main() {
 			}
 		}
 	}
+}
+
+func execute(env map[string]string, cmd string, args []string) error {
+	execCmd, err := findCommand(env["PATH"], cmd, args)
+	if err != nil {
+		return err
+	}
+
+	output, err := execCmd.CombinedOutput()
+	if err != nil {
+		return err
+	}
+
+	_, err = os.Stderr.Write(output)
+	return err
+}
+
+func findCommand(pathEnv string, arg0 string, args []string) (*exec.Cmd, error) {
+	executable, err := walk.SearchPath(pathEnv, files.IsExecutable, arg0)
+	if err != nil {
+		return nil, err
+	}
+
+	if executable == "" {
+		return nil, os.ErrNotExist
+	}
+
+	cmd := exec.Command(executable, args...)
+	cmd.Args[0] = arg0
+
+	return cmd, nil
 }
 
 func environment() map[string]string {
