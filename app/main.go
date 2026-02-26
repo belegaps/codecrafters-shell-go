@@ -34,7 +34,7 @@ func main() {
 				_, _ = os.Stderr.WriteString(fmt.Sprintf("%s: not found\n", cmd))
 			} else if errors.Is(err, io.EOF) {
 				break
-			} else {
+			} else if !errors.Is(err, builtins.ErrExit) {
 				_, _ = os.Stderr.WriteString(err.Error() + "\n")
 				os.Exit(1)
 			}

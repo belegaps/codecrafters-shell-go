@@ -1,14 +1,11 @@
 package builtins
 
 import (
-	"os"
 	"testing"
-
-	"github.com/codecrafters-io/shell-starter-go/ports/driven"
 )
 
 func TestPwd(t *testing.T) {
-	forcwd := Cwd{
+	forcwd := workingDir{
 		cwd: "/tmp",
 	}
 
@@ -27,24 +24,3 @@ func TestPwd(t *testing.T) {
 		t.Errorf("expected '%s\\n'; got %v", forcwd.cwd, output)
 	}
 }
-
-func expectNoErr(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
-type Cwd struct {
-	cwd string
-}
-
-func (c *Cwd) ChangeDir(_ string) error {
-	return os.ErrNotExist
-}
-
-func (c *Cwd) GetCwd() (string, error) {
-	return c.cwd, nil
-}
-
-var _ driven.ForManagingCwd = (*Cwd)(nil)

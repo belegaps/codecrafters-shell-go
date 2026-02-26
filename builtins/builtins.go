@@ -17,4 +17,7 @@ func init() {
 	Builtins["pwd"] = func(env map[string]string, args []string, print PrintFn) error {
 		return Pwd(driven.ForManagingCwdAdapter, print)
 	}
+	Builtins["cd"] = func(env map[string]string, args []string, print PrintFn) error {
+		return Cd(driven.ForManagingCwdAdapter, print, args)
+	}
 }
