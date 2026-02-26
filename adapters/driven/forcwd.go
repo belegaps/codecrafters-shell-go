@@ -8,6 +8,10 @@ import (
 
 type OsForManagingCwd struct{}
 
+func (_ OsForManagingCwd) ChangeDir(dir string) error {
+	return os.ErrNotExist
+}
+
 func (_ OsForManagingCwd) GetCwd() (string, error) {
 	return os.Getwd()
 }

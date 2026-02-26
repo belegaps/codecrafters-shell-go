@@ -1,6 +1,7 @@
 package builtins
 
 import (
+	"os"
 	"testing"
 
 	"github.com/codecrafters-io/shell-starter-go/ports/driven"
@@ -36,6 +37,10 @@ func expectNoErr(t *testing.T, err error) {
 
 type Cwd struct {
 	cwd string
+}
+
+func (c *Cwd) ChangeDir(_ string) error {
+	return os.ErrNotExist
 }
 
 func (c *Cwd) GetCwd() (string, error) {
