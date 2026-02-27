@@ -3,22 +3,56 @@ package builtins
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/codecrafters-io/shell-starter-go/ports/driven"
 )
 
-func Cd(cwd driven.ForManagingCwd, print PrintFn, args []string) error {
-	path := args[0]
-	if !cwd.IsAbs(path) {
-		return os.ErrNotExist
+func Cd(workingDir driven.ForManagingCwd, print PrintFn, args []string) error {
+	path, err := resolve(workingDir, args[0])
+	if err != nil {
+		return err
 	}
 
-	if dir, err := cwd.IsDir(path); !dir {
+	if dir, err := workingDir.IsDir(path); !dir {
 		_, _ = print(fmt.Sprintf("cd: %s: No such file or directory\n", path))
 		return ErrExit
 	} else if err != nil {
 		return err
 	}
 
-	return cwd.ChangeDir(path)
+	return workingDir.ChangeDir(path)
+}
+
+func resolve(workingDir driven.ForManagingCwd, path string) (string, error) {
+	if workingDir.IsAbs(path) {
+		return path, nil
+	}
+
+	cwd, err := workingDir.GetCwd()
+	if err != nil {
+		return "", err
+	}
+
+	cwdParts := strings.Split(cwd, string(os.PathSeparator))
+	pathParts := strings.Split(path, string(os.PathSeparator))
+	for len(pathParts) > 0 {
+		part := pathParts[0]
+		pathParts = pathParts[1:]
+
+		if part == "." {
+			continue
+		}
+
+		if part == ".." {
+			if len(cwdParts) == 0 {
+				return "", os.ErrNotExist
+			}
+			cwdParts = cwdParts[:len(cwdParts)-1]
+		} else {
+			cwdParts = append(cwdParts, part)
+		}
+	}
+
+	return strings.Join(cwdParts, string(os.PathSeparator)), nil
 }

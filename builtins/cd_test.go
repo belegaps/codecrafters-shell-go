@@ -87,3 +87,20 @@ func TestChangeDirError(t *testing.T) {
 	err := Cd(wd, printFn, []string{"/failing/directory"})
 	expectErr(t, expectedErr, err)
 }
+
+func TestRelativeDir(t *testing.T) {
+	wd := &workingDir{
+		isAbsolute: false,
+		isDir:      true,
+		cwd:        "/usr",
+	}
+
+	printFn := func(value string) (int, error) { return len(value), nil }
+
+	err := Cd(wd, printFn, []string{"./local/bin"})
+	expectNoErr(t, err)
+
+	if wd.cwd != "/usr/local/bin" {
+		t.Errorf("Expected '/usr/local/bin' but got %v", wd.cwd)
+	}
+}
