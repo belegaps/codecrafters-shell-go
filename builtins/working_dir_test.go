@@ -8,6 +8,7 @@ type workingDir struct {
 	isDirErr     error
 	changeDirErr error
 	cwd          string
+	home         string
 }
 
 func (wd *workingDir) IsAbs(_ string) bool {
@@ -29,6 +30,10 @@ func (wd *workingDir) ChangeDir(dir string) error {
 
 	wd.cwd = dir
 	return nil
+}
+
+func (wd *workingDir) GetHomeDir() (string, error) {
+	return wd.home, nil
 }
 
 var _ driven.ForManagingCwd = (*workingDir)(nil)

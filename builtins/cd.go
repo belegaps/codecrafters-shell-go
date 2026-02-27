@@ -29,13 +29,30 @@ func resolve(workingDir driven.ForManagingCwd, path string) (string, error) {
 		return path, nil
 	}
 
+	pathParts := strings.Split(path, string(os.PathSeparator))
+	if len(pathParts) == 0 {
+		return "", nil
+	}
+
+	if pathParts[0] == "~" {
+		home, err := workingDir.GetHomeDir()
+		if err != nil {
+			return "", err
+		}
+
+		homeParts := strings.Split(home, string(os.PathSeparator))
+
+		pathParts = append(homeParts, pathParts[1:]...)
+		return strings.Join(pathParts, string(os.PathSeparator)), nil
+	}
+
 	cwd, err := workingDir.GetCwd()
 	if err != nil {
 		return "", err
 	}
 
 	cwdParts := strings.Split(cwd, string(os.PathSeparator))
-	pathParts := strings.Split(path, string(os.PathSeparator))
+
 	for len(pathParts) > 0 {
 		part := pathParts[0]
 		pathParts = pathParts[1:]

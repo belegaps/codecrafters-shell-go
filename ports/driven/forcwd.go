@@ -8,4 +8,6 @@ type ForManagingCwd interface {
 	IsDir(path string) (bool, error)
 
 	ChangeDir(dir string) error
+
+	GetHomeDir() (string, error)
 }

@@ -104,3 +104,34 @@ func TestRelativeDir(t *testing.T) {
 		t.Errorf("Expected '/usr/local/bin' but got %v", wd.cwd)
 	}
 }
+
+func TestHomeDir(t *testing.T) {
+	tests := []struct {
+		name     string
+		path     string
+		expected string
+	}{
+		{"Home", "~", "/home/me"},
+		{"Home bin dir", "~/bin", "/home/me/bin"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			wd := &workingDir{
+				isAbsolute: false,
+				isDir:      true,
+				cwd:        "/usr",
+				home:       "/home/me",
+			}
+
+			printFn := func(value string) (int, error) { return len(value), nil }
+
+			err := Cd(wd, printFn, []string{tt.path})
+			expectNoErr(t, err)
+
+			if wd.cwd != tt.expected {
+				t.Errorf("Expected '%v' but got '%v'", tt.expected, wd.cwd)
+			}
+		})
+	}
+}

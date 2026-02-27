@@ -1,6 +1,7 @@
 package driven
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 
@@ -28,6 +29,15 @@ func (_ OsForManagingCwd) ChangeDir(dir string) error {
 
 func (_ OsForManagingCwd) GetCwd() (string, error) {
 	return os.Getwd()
+}
+
+func (_ OsForManagingCwd) GetHomeDir() (string, error) {
+	home, found := os.LookupEnv("HOME")
+	if !found {
+		return "", fmt.Errorf("$HOME not set")
+	}
+
+	return home, nil
 }
 
 var _ driven.ForManagingCwd = (*OsForManagingCwd)(nil)
