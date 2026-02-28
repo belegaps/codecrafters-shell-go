@@ -60,6 +60,15 @@ func TestEscapesInSingleQuotes(t *testing.T) {
 	runTokenizerTests(t, tests)
 }
 
+func TestEscapesInDoubleQuotes(t *testing.T) {
+	tests := []tokenizerTestCase{
+		{"Escaped escape", "\"A \\\\ escapes itself\"", []string{"A \\ escapes itself"}},
+		{"Escaped double quote", "\"A \\\" inside double quotes\"", []string{"A \" inside double quotes"}},
+		{"Literal backslash", "\"A non-special \\escape\"", []string{"A non-special \\escape"}},
+	}
+	runTokenizerTests(t, tests)
+}
+
 func runTokenizerTests(t *testing.T, tests []tokenizerTestCase) {
 	t.Helper()
 
@@ -72,7 +81,7 @@ func runTokenizerTests(t *testing.T, tests []tokenizerTestCase) {
 			}
 
 			if !reflect.DeepEqual(tt.expected, got) {
-				t.Errorf("expected %v; got %v", tt.expected, got)
+				t.Errorf("expected %q; got %q", tt.expected, got)
 			}
 		})
 	}

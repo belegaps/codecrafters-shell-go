@@ -88,12 +88,29 @@ func (t *tokenizer) doubleQuoted(ch rune, last bool) (handlerFn, error) {
 		return (*tokenizer).word, nil
 	}
 
+	if '\\' == ch {
+		return (*tokenizer).doubleQuotedEscaped, nil
+	}
+
 	t.buf = append(t.buf, ch)
 	if last {
 		return t.state, io.EOF
 	}
 
 	return t.state, nil
+}
+
+func (t *tokenizer) doubleQuotedEscaped(ch rune, _ bool) (handlerFn, error) {
+	switch ch {
+	case '\\':
+		t.buf = append(t.buf, ch)
+	case '"':
+		t.buf = append(t.buf, ch)
+	default:
+		t.buf = append(t.buf, '\\', ch)
+	}
+
+	return (*tokenizer).doubleQuoted, nil
 }
 
 func (t *tokenizer) initialize() {
