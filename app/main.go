@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/chzyer/readline"
 	"github.com/codecrafters-io/shell-starter-go/adapters/driven/forinout"
 	"github.com/codecrafters-io/shell-starter-go/builtins"
 	"github.com/codecrafters-io/shell-starter-go/files"
@@ -18,6 +19,12 @@ import (
 )
 
 func main() {
+	rl, err := readline.New("$ ")
+	if err != nil {
+		panic(err)
+	}
+	defer mustClose(rl)
+
 	env := environment()
 
 	for {
@@ -25,7 +32,7 @@ func main() {
 
 		inout := &forinout.StandardIO{}
 
-		cmd, args, err := input.ReadInput()
+		cmd, args, err := input.ReadInput(rl)
 		if err == nil {
 			err = runCommand(inout, env, cmd, args)
 		}
@@ -33,6 +40,13 @@ func main() {
 		if err != nil && errors.Is(err, io.EOF) {
 			break
 		}
+	}
+}
+
+func mustClose(rl *readline.Instance) {
+	err := rl.Close()
+	if err != nil {
+		panic(err)
 	}
 }
 

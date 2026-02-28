@@ -1,12 +1,11 @@
 package input
 
 import (
-	"bufio"
-	"os"
+	"github.com/chzyer/readline"
 )
 
-func ReadInput() (string, []string, error) {
-	input, err := bufio.NewReader(os.Stdin).ReadString('\n')
+func ReadInput(rl *readline.Instance) (string, []string, error) {
+	input, err := rl.Readline()
 	if err != nil {
 		return "", nil, err
 	}
