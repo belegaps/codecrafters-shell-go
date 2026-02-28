@@ -52,6 +52,14 @@ func TestEscapesOutsideQuotes(t *testing.T) {
 	runTokenizerTests(t, tests)
 }
 
+func TestEscapesInSingleQuotes(t *testing.T) {
+	tests := []tokenizerTestCase{
+		{"Just backslashes", "'shell\\\\\\nscript'", []string{"shell\\\\\\nscript"}},
+		{"Wrong escape", "'example\\\"test'", []string{"example\\\"test"}},
+	}
+	runTokenizerTests(t, tests)
+}
+
 func runTokenizerTests(t *testing.T, tests []tokenizerTestCase) {
 	t.Helper()
 
