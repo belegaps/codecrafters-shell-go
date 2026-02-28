@@ -24,9 +24,10 @@ type redirecter struct {
 	args   []string
 	state  stateFn
 	fileno int
+	append bool
 }
 
-var redirectRegex = regexp.MustCompile(`^(\d*)>$`)
+var redirectRegex = regexp.MustCompile(`^(\d*)(>>?)$`)
 
 func (r *redirecter) processArgs(args []string) (inout driven.ForInputOutput, argsOut []string, err error) {
 	r.state = (*redirecter).argument
@@ -54,13 +55,20 @@ func (r *redirecter) argument(arg string) (state stateFn, err error) {
 		}
 	}
 
+	r.append = groups[2] == ">>"
+
 	return (*redirecter).target, nil
 }
 
 func (r *redirecter) target(arg string) (state stateFn, err error) {
 	redirectIO := forinout.NewRedirectIO(r.inout)
 
-	file, err := os.OpenFile(arg, os.O_CREATE|os.O_WRONLY, 0644)
+	fileMode := os.O_CREATE | os.O_WRONLY
+	if r.append {
+		fileMode |= os.O_APPEND
+	}
+
+	file, err := os.OpenFile(arg, fileMode, 0644)
 	if err != nil {
 		return r.state, err
 	}
