@@ -42,6 +42,11 @@ func (r *RedirectIO) RedirectOutTo(closer io.WriteCloser) {
 	r.closables = append(r.closables, closer)
 }
 
+func (r *RedirectIO) RedirectErrTo(closer io.WriteCloser) {
+	r.Err = closer
+	r.closables = append(r.closables, closer)
+}
+
 func (r *RedirectIO) Close() error {
 	var errs []error
 	for _, c := range r.closables {

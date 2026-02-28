@@ -67,8 +67,10 @@ func (r *redirecter) target(arg string) (state stateFn, err error) {
 
 	if r.fileno == 1 {
 		redirectIO.RedirectOutTo(file)
+	} else if r.fileno == 2 {
+		redirectIO.RedirectErrTo(file)
 	} else {
-		return r.state, fmt.Errorf("redirect of stderr not implemented")
+		return r.state, fmt.Errorf("redirect only supported for stdout or stderr")
 	}
 
 	r.inout = redirectIO
