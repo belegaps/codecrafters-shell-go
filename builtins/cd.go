@@ -20,7 +20,7 @@ func Cd(inout driven.ForInputOutput, workingDir driven.ForManagingCwd, args []st
 
 	if dir, err := workingDir.IsDir(path); !dir {
 		_, _ = stderr(fmt.Sprintf("cd: %s: No such file or directory\n", path))
-		return ErrExit
+		return os.ErrNotExist
 	} else if err != nil {
 		return err
 	}

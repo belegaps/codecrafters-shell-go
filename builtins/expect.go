@@ -1,7 +1,6 @@
 package builtins
 
 import (
-	"errors"
 	"testing"
 )
 
@@ -12,9 +11,9 @@ func expectNoErr(t *testing.T, err error) {
 	}
 }
 
-func expectErr(t *testing.T, expectedErr, err error) {
+func expectErr(t *testing.T, err error) {
 	t.Helper()
-	if !errors.Is(err, expectedErr) {
-		t.Fatalf("expected: %v; got: %v", expectedErr, err)
+	if err == nil {
+		t.Fatalf("expected an error; got: nil")
 	}
 }

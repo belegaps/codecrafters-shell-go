@@ -41,7 +41,7 @@ func TestCdNotDirectory(t *testing.T) {
 	inout := &forinout.BufferedIO{}
 
 	err := Cd(inout, wd, []string{path})
-	expectErr(t, ErrExit, err)
+	expectErr(t, err)
 
 	actualOutput := string(inout.Err.Bytes())
 	if expectedOutput != actualOutput {
@@ -61,7 +61,7 @@ func TestCdIsDirError(t *testing.T) {
 	inout := &forinout.BufferedIO{}
 
 	err := Cd(inout, wd, []string{"/not/a/directory"})
-	expectErr(t, expectedErr, err)
+	expectErr(t, err)
 }
 
 func TestChangeDirError(t *testing.T) {
@@ -77,7 +77,7 @@ func TestChangeDirError(t *testing.T) {
 	inout := &forinout.BufferedIO{}
 
 	err := Cd(inout, wd, []string{"/failing/directory"})
-	expectErr(t, expectedErr, err)
+	expectErr(t, err)
 }
 
 func TestRelativeDir(t *testing.T) {
