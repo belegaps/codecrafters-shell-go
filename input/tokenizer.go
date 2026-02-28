@@ -32,6 +32,10 @@ func (t *tokenizer) whitespace(ch rune, _ bool) (handlerFn, error) {
 		return (*tokenizer).singleQuoted, nil
 	}
 
+	if '"' == ch {
+		return (*tokenizer).doubleQuoted, nil
+	}
+
 	if !unicode.IsSpace(ch) {
 		t.buf = []rune{ch}
 		return (*tokenizer).word, nil
@@ -43,6 +47,10 @@ func (t *tokenizer) whitespace(ch rune, _ bool) (handlerFn, error) {
 func (t *tokenizer) word(ch rune, _ bool) (handlerFn, error) {
 	if '\'' == ch {
 		return (*tokenizer).singleQuoted, nil
+	}
+
+	if '"' == ch {
+		return (*tokenizer).doubleQuoted, nil
 	}
 
 	if !unicode.IsSpace(ch) {
@@ -57,6 +65,19 @@ func (t *tokenizer) word(ch rune, _ bool) (handlerFn, error) {
 
 func (t *tokenizer) singleQuoted(ch rune, last bool) (handlerFn, error) {
 	if '\'' == ch {
+		return (*tokenizer).word, nil
+	}
+
+	t.buf = append(t.buf, ch)
+	if last {
+		return t.state, io.EOF
+	}
+
+	return t.state, nil
+}
+
+func (t *tokenizer) doubleQuoted(ch rune, last bool) (handlerFn, error) {
+	if '"' == ch {
 		return (*tokenizer).word, nil
 	}
 
