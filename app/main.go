@@ -30,12 +30,8 @@ func main() {
 			err = runCommand(inout, env, cmd, args)
 		}
 
-		if err != nil {
-			if os.IsNotExist(err) {
-				_, _ = inout.Stderr().Write([]byte(fmt.Sprintf("%s: not found\n", cmd)))
-			} else if errors.Is(err, io.EOF) {
-				break
-			}
+		if err != nil && errors.Is(err, io.EOF) {
+			break
 		}
 	}
 }
@@ -61,7 +57,7 @@ func runCommand(inout driven.ForInputOutput, env map[string]string, cmd string, 
 }
 
 func execute(inout driven.ForInputOutput, env map[string]string, cmd string, args []string) error {
-	execCmd, err := findCommand(env["PATH"], cmd, args)
+	execCmd, err := findCommand(inout, env["PATH"], cmd, args)
 	if err != nil {
 		return err
 	}
@@ -73,13 +69,14 @@ func execute(inout driven.ForInputOutput, env map[string]string, cmd string, arg
 	return execCmd.Run()
 }
 
-func findCommand(pathEnv string, arg0 string, args []string) (*exec.Cmd, error) {
+func findCommand(inout driven.ForInputOutput, pathEnv string, arg0 string, args []string) (*exec.Cmd, error) {
 	executable, err := walk.SearchPath(pathEnv, files.IsExecutable, arg0)
 	if err != nil {
 		return nil, err
 	}
 
 	if executable == "" {
+		_, err = inout.Stderr().Write([]byte(fmt.Sprintf("%s: not found\n", arg0)))
 		return nil, os.ErrNotExist
 	}
 
