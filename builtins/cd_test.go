@@ -3,6 +3,8 @@ package builtins
 import (
 	"fmt"
 	"testing"
+
+	"github.com/codecrafters-io/shell-starter-go/adapters/driven/forinout"
 )
 
 func TestCdExistingDirectory(t *testing.T) {
@@ -14,15 +16,12 @@ func TestCdExistingDirectory(t *testing.T) {
 
 	expectedPath := "/some/absolute/path"
 
-	var output []string
-	err := Cd(wd, func(value string) (int, error) {
-		output = append(output, value)
-		return len(value), nil
-	}, []string{expectedPath})
+	inout := &forinout.BufferedIO{}
+	err := Cd(inout, wd, []string{expectedPath})
 	expectNoErr(t, err)
 
-	if len(output) != 0 {
-		t.Fatalf("Expected no output but got %v", output)
+	if inout.Out.Len() != 0 {
+		t.Fatalf("Expected no output but got %v", string(inout.Out.Bytes()))
 	}
 
 	if wd.cwd != expectedPath {
@@ -39,17 +38,14 @@ func TestCdNotDirectory(t *testing.T) {
 	path := "/not/a/directory"
 	expectedOutput := fmt.Sprintf("cd: %s: No such file or directory\n", path)
 
-	var output []string
-	printFn := func(value string) (int, error) {
-		output = append(output, value)
-		return len(value), nil
-	}
+	inout := &forinout.BufferedIO{}
 
-	err := Cd(wd, printFn, []string{"/not/a/directory"})
+	err := Cd(inout, wd, []string{path})
 	expectErr(t, ErrExit, err)
 
-	if len(output) != 1 || output[0] != expectedOutput {
-		t.Fatalf("Expected %q but got %q", expectedOutput, output)
+	actualOutput := string(inout.Err.Bytes())
+	if expectedOutput != actualOutput {
+		t.Fatalf("Expected %q but got %q", expectedOutput, actualOutput)
 	}
 }
 
@@ -62,11 +58,9 @@ func TestCdIsDirError(t *testing.T) {
 		isDirErr:   expectedErr,
 	}
 
-	printFn := func(value string) (int, error) {
-		return len(value), nil
-	}
+	inout := &forinout.BufferedIO{}
 
-	err := Cd(wd, printFn, []string{"/not/a/directory"})
+	err := Cd(inout, wd, []string{"/not/a/directory"})
 	expectErr(t, expectedErr, err)
 }
 
@@ -80,11 +74,9 @@ func TestChangeDirError(t *testing.T) {
 		changeDirErr: expectedErr,
 	}
 
-	printFn := func(value string) (int, error) {
-		return len(value), nil
-	}
+	inout := &forinout.BufferedIO{}
 
-	err := Cd(wd, printFn, []string{"/failing/directory"})
+	err := Cd(inout, wd, []string{"/failing/directory"})
 	expectErr(t, expectedErr, err)
 }
 
@@ -95,9 +87,9 @@ func TestRelativeDir(t *testing.T) {
 		cwd:        "/usr",
 	}
 
-	printFn := func(value string) (int, error) { return len(value), nil }
+	inout := &forinout.BufferedIO{}
 
-	err := Cd(wd, printFn, []string{"./local/bin"})
+	err := Cd(inout, wd, []string{"./local/bin"})
 	expectNoErr(t, err)
 
 	if wd.cwd != "/usr/local/bin" {
@@ -124,9 +116,9 @@ func TestHomeDir(t *testing.T) {
 				home:       "/home/me",
 			}
 
-			printFn := func(value string) (int, error) { return len(value), nil }
+			inout := &forinout.BufferedIO{}
 
-			err := Cd(wd, printFn, []string{tt.path})
+			err := Cd(inout, wd, []string{tt.path})
 			expectNoErr(t, err)
 
 			if wd.cwd != tt.expected {

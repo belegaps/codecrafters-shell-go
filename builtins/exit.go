@@ -2,6 +2,6 @@ package builtins
 
 import "io"
 
-func Exit(_ map[string]string, _ []string, _ PrintFn) error {
+func Exit() error {
 	return io.EOF
 }

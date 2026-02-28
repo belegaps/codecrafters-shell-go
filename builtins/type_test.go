@@ -6,37 +6,38 @@ import (
 	"path"
 	"strings"
 	"testing"
+
+	"github.com/codecrafters-io/shell-starter-go/adapters/driven/forinout"
 )
 
 func TestBuiltinType(t *testing.T) {
+	want := "echo is a shell builtin\n"
 
-	expect := func(output string) (int, error) {
-		t.Helper()
-		if output != "echo is a shell builtin\n" {
-			t.Errorf("expected 'echo is a shell builtin'; got %q", output)
-		}
-		return 0, nil
-	}
+	inout := &forinout.BufferedIO{}
+	err := Type(inout, nil, []string{"echo"})
+	expectNoErr(t, err)
 
-	err := Type(nil, []string{"echo"}, expect)
-	if err != nil {
-		t.Errorf("expected nil; got %v", err)
+	got := inout.Out.String()
+	if got != want {
+		t.Errorf("expected output %q; got %q", want, got)
 	}
 }
 
 func TestNonBuiltinType(t *testing.T) {
+	tmpDir, err := os.MkdirTemp("", "non-builtin-type")
+	expectNoErr(t, err)
+	defer removeDir(t, tmpDir)
 
-	expect := func(output string) (int, error) {
-		t.Helper()
-		if output != "xyz: not found\n" {
-			t.Errorf("expected 'xyz: not found\\n'; got %q", output)
-		}
-		return 0, nil
-	}
+	env := map[string]string{"PATH": tmpDir}
+	want := "xyz: not found\n"
 
-	err := Type(nil, []string{"xyz"}, expect)
-	if err != nil {
-		t.Errorf("expected nil; got %v", err)
+	inout := &forinout.BufferedIO{}
+	err = Type(inout, env, []string{"xyz"})
+	expectNoErr(t, err)
+
+	got := inout.Err.String()
+	if got != want {
+		t.Errorf("expected error output %q; got %q", want, got)
 	}
 }
 
@@ -58,109 +59,76 @@ func TestExternalCommand(t *testing.T) {
 		"PATH": binDir,
 	}
 
-	expect := func(output string) (int, error) {
-		t.Helper()
-		if output != fmt.Sprintf("test is %s\n", testCommand) {
-			t.Errorf("expected 'test is %s\\n'; got %q", testCommand, output)
-		}
-		return 0, nil
-	}
+	want := fmt.Sprintf("test is %s\n", testCommand)
 
-	err = Type(env, []string{"test"}, expect)
-	if err != nil {
-		t.Errorf("expected nil; got %v", err)
+	inout := &forinout.BufferedIO{}
+	err = Type(inout, env, []string{"test"})
+	expectNoErr(t, err)
+
+	got := inout.Out.String()
+	if got != want {
+		t.Errorf("expected output %q; got %q", want, got)
 	}
 }
 
 func TestMultiPartPath(t *testing.T) {
-	tempDir := t.TempDir()
-	oneDir := path.Join(tempDir, "one")
-	twoDir := path.Join(tempDir, "two")
+	tempDir, err := os.MkdirTemp("", "multi-part-path")
+	expectNoErr(t, err)
+	defer removeDir(t, tempDir)
 
-	for _, dir := range []string{oneDir, twoDir} {
-		err := os.Mkdir(dir, 0755)
-		if err != nil {
-			t.Fatal("unable to set up test environment:", err)
-		}
-	}
+	dirs := makeDirs(t, tempDir, "one", "two")
 
 	env := map[string]string{
-		"PATH": strings.Join([]string{oneDir, twoDir}, ":"),
+		"PATH": strings.Join(dirs, string(os.PathListSeparator)),
 	}
 
-	twoCommand := path.Join(twoDir, "cmd")
-	err := os.WriteFile(twoCommand, []byte("#!/bin/bash"), 0755)
+	twoCommand := path.Join(dirs[1], "cmd")
+	err = os.WriteFile(twoCommand, []byte("#!/bin/bash"), 0755)
 	if err != nil {
-		t.Fatal("unable to set up test environment:", err)
+		t.Fatal("unable to create file:", err)
 	}
 
-	var outputs []string
+	inout := &forinout.BufferedIO{}
+	err = Type(inout, env, []string{"cmd"})
+	expectNoErr(t, err)
 
-	expect := func(output string) (int, error) {
-		t.Helper()
-		outputs = append(outputs, output)
-		return 0, nil
-	}
-
-	err = Type(env, []string{"cmd"}, expect)
-	if err != nil {
-		t.Errorf("expected nil; got %v", err)
-	}
-
-	if len(outputs) != 1 {
-		t.Fatalf("expected 1 output; got %d", len(outputs))
-	}
-
-	if outputs[0] != fmt.Sprintf("cmd is %s\n", twoCommand) {
-		t.Errorf("expected 'cmd is %s\\n'; got %q", twoCommand, outputs[0])
+	want := fmt.Sprintf("cmd is %s\n", twoCommand)
+	got := inout.Out.String()
+	if got != want {
+		t.Errorf("expected output %q; got %q", want, got)
 	}
 }
 
 func TestMultiMatches(t *testing.T) {
-	tempDir := t.TempDir()
-	oneDir := path.Join(tempDir, "one")
-	twoDir := path.Join(tempDir, "two")
+	tempDir, err := os.MkdirTemp("", "multi-part-path")
+	expectNoErr(t, err)
+	defer removeDir(t, tempDir)
 
-	for _, dir := range []string{oneDir, twoDir} {
-		err := os.Mkdir(dir, 0755)
-		if err != nil {
-			t.Fatal("unable to set up test environment:", err)
-		}
-	}
+	dirs := makeDirs(t, tempDir, "one", "two")
 
 	env := map[string]string{
-		"PATH": strings.Join([]string{oneDir, twoDir}, ":"),
+		"PATH": strings.Join(dirs, ":"),
 	}
 
-	oneCommand := path.Join(oneDir, "cmd")
-	twoCommand := path.Join(twoDir, "cmd")
+	oneCommand := path.Join(dirs[0], "cmd")
+	twoCommand := path.Join(dirs[1], "cmd")
 
 	for _, commandPath := range []string{oneCommand, twoCommand} {
 		err := os.WriteFile(commandPath, []byte("#!/bin/bash"), 0755)
 		if err != nil {
-			t.Fatal("unable to set up test environment:", err)
+			t.Fatal("unable to create command file:", err)
 		}
 	}
 
-	var outputs []string
+	inout := &forinout.BufferedIO{}
+	err = Type(inout, env, []string{"cmd"})
+	expectNoErr(t, err)
 
-	expect := func(output string) (int, error) {
-		t.Helper()
-		outputs = append(outputs, output)
-		return 0, nil
-	}
+	want := fmt.Sprintf("cmd is %s\n", oneCommand)
+	got := inout.Out.String()
 
-	err := Type(env, []string{"cmd"}, expect)
-	if err != nil {
-		t.Errorf("expected nil; got %v", err)
-	}
-
-	if len(outputs) != 1 {
-		t.Fatalf("expected 1 output; got %d", len(outputs))
-	}
-
-	if outputs[0] != fmt.Sprintf("cmd is %s\n", oneCommand) {
-		t.Errorf("expected 'cmd is %s\\n'; got %q", oneCommand, outputs[0])
+	if got != want {
+		t.Errorf("expected output %q; got %q", want, got)
 	}
 }
 
@@ -180,24 +148,36 @@ func TestNotFound(t *testing.T) {
 		"PATH": strings.Join([]string{oneDir, twoDir}, ":"),
 	}
 
-	var outputs []string
+	inout := &forinout.BufferedIO{}
+	err := Type(inout, env, []string{"cmd"})
+	expectNoErr(t, err)
 
-	expect := func(output string) (int, error) {
-		t.Helper()
-		outputs = append(outputs, output)
-		return 0, nil
-	}
+	want := fmt.Sprintf("cmd: not found\n")
+	got := inout.Err.String()
 
-	err := Type(env, []string{"cmd"}, expect)
-	if err != nil {
-		t.Errorf("expected nil; got %v", err)
+	if got != want {
+		t.Errorf("expected error output %q; got %q", want, got)
 	}
+}
 
-	if len(outputs) != 1 {
-		t.Fatalf("expected 1 output; got %d", len(outputs))
-	}
+func makeDirs(t *testing.T, basedir string, subdirs ...string) (dirs []string) {
+	t.Helper()
 
-	if outputs[0] != "cmd: not found\n" {
-		t.Errorf("expected 'cmd: not found\\n'; got %q", outputs[0])
+	for _, subdir := range subdirs {
+		dir := path.Join(basedir, subdir)
+
+		err := os.Mkdir(dir, 0755)
+		if err != nil {
+			t.Fatal("unable to create test directories:", err)
+		}
+
+		dirs = append(dirs, dir)
 	}
+	return dirs
+}
+
+func removeDir(t *testing.T, dir string) {
+	t.Helper()
+	err := os.RemoveAll(dir)
+	expectNoErr(t, err)
 }

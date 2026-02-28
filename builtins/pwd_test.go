@@ -1,7 +1,10 @@
 package builtins
 
 import (
+	"fmt"
 	"testing"
+
+	"github.com/codecrafters-io/shell-starter-go/adapters/driven/forinout"
 )
 
 func TestPwd(t *testing.T) {
@@ -9,18 +12,14 @@ func TestPwd(t *testing.T) {
 		cwd: "/tmp",
 	}
 
-	var output []string
-	err := Pwd(&forcwd, func(value string) (int, error) {
-		output = append(output, value)
-		return len(value), nil
-	})
+	want := fmt.Sprintf("%s\n", forcwd.cwd)
+	inout := &forinout.BufferedIO{}
+
+	err := Pwd(inout, &forcwd)
 	expectNoErr(t, err)
 
-	if len(output) != 1 {
-		t.Errorf("output = %v; want %v", output, []string{forcwd.cwd})
-	}
-
-	if output[0] != "/tmp\n" {
-		t.Errorf("expected '%s\\n'; got %v", forcwd.cwd, output)
+	got := inout.Out.String()
+	if got != want {
+		t.Errorf("expected output %q; got %q", want, got)
 	}
 }

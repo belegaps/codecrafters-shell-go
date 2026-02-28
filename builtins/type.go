@@ -4,16 +4,17 @@ import (
 	"fmt"
 
 	"github.com/codecrafters-io/shell-starter-go/files"
+	"github.com/codecrafters-io/shell-starter-go/ports/driven"
 	"github.com/codecrafters-io/shell-starter-go/walk"
 )
 
-func Type(env map[string]string, args []string, print PrintFn) error {
+func Type(inout driven.ForInputOutput, env map[string]string, args []string) error {
 	if len(args) == 0 {
 		return IllegalArgumentError
 	}
 
 	for _, arg := range args {
-		err := checkType(env, arg, print)
+		err := checkType(inout, env, arg)
 		if err != nil {
 			return err
 		}
@@ -22,26 +23,34 @@ func Type(env map[string]string, args []string, print PrintFn) error {
 	return nil
 }
 
-func checkType(env map[string]string, arg string, print PrintFn) error {
+func checkType(inout driven.ForInputOutput, env map[string]string, arg string) error {
+	stdout := func(s string) error {
+		_, err := inout.Stdout().Write([]byte(s))
+		return err
+	}
+	stderr := func(s string) error {
+		_, err := inout.Stderr().Write([]byte(s))
+		return err
+	}
+
 	var err error
 	if _, found := Builtins[arg]; found {
-		_, err = print(fmt.Sprintf("%s is a shell builtin\n", arg))
-	} else {
-		var pathEnv string
-		if pathEnv, found = env["PATH"]; !found {
-			return nil
-		}
-
-		executable, err := walk.SearchPath(pathEnv, files.IsExecutable, arg)
-		if err != nil {
-			return err
-		}
-
-		if executable != "" {
-			_, err = print(fmt.Sprintf("%s is %s\n", arg, executable))
-		} else {
-			_, err = print(fmt.Sprintf("%s: not found\n", arg))
-		}
+		return stdout(fmt.Sprintf("%s is a shell builtin\n", arg))
 	}
-	return err
+
+	pathEnv, found := env["PATH"]
+	if !found {
+		return nil
+	}
+
+	executable, err := walk.SearchPath(pathEnv, files.IsExecutable, arg)
+	if err != nil {
+		return err
+	}
+
+	if executable != "" {
+		return stdout(fmt.Sprintf("%s is %s\n", arg, executable))
+	}
+
+	return stderr(fmt.Sprintf("%s: not found\n", arg))
 }

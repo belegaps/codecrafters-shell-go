@@ -8,14 +8,18 @@ import (
 	"github.com/codecrafters-io/shell-starter-go/ports/driven"
 )
 
-func Cd(workingDir driven.ForManagingCwd, print PrintFn, args []string) error {
+func Cd(inout driven.ForInputOutput, workingDir driven.ForManagingCwd, args []string) error {
+	stderr := func(value string) (int, error) {
+		return inout.Stderr().Write([]byte(value))
+	}
+
 	path, err := resolve(workingDir, args[0])
 	if err != nil {
 		return err
 	}
 
 	if dir, err := workingDir.IsDir(path); !dir {
-		_, _ = print(fmt.Sprintf("cd: %s: No such file or directory\n", path))
+		_, _ = stderr(fmt.Sprintf("cd: %s: No such file or directory\n", path))
 		return ErrExit
 	} else if err != nil {
 		return err
