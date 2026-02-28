@@ -13,6 +13,7 @@ import (
 	"github.com/codecrafters-io/shell-starter-go/files"
 	"github.com/codecrafters-io/shell-starter-go/input"
 	"github.com/codecrafters-io/shell-starter-go/ports/driven"
+	"github.com/codecrafters-io/shell-starter-go/psh"
 	"github.com/codecrafters-io/shell-starter-go/walk"
 )
 
@@ -26,11 +27,7 @@ func main() {
 
 		cmd, args, err := input.ReadInput()
 		if err == nil {
-			if command, found := builtins.Builtins[cmd]; found {
-				err = command(inout, env, args)
-			} else {
-				err = execute(inout, env, cmd, args)
-			}
+			err = runCommand(inout, env, cmd, args)
 		}
 
 		if err != nil {
@@ -44,6 +41,26 @@ func main() {
 			}
 		}
 	}
+}
+
+func runCommand(inout driven.ForInputOutput, env map[string]string, cmd string, args []string) (err error) {
+	if inout, args, err = psh.Redirect(inout, args); err != nil {
+		return err
+	}
+
+	defer func(inout driven.ForInputOutput) {
+		err := inout.Close()
+		if err != nil {
+			_, _ = fmt.Fprintf(os.Stderr, "error closing input: %v\n", err)
+		}
+	}(inout)
+
+	if command, found := builtins.Builtins[cmd]; found {
+		err = command(inout, env, args)
+	} else {
+		err = execute(inout, env, cmd, args)
+	}
+	return err
 }
 
 func execute(inout driven.ForInputOutput, env map[string]string, cmd string, args []string) error {

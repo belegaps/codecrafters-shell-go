@@ -3,6 +3,8 @@ package forinout
 import (
 	"bytes"
 	"io"
+
+	"github.com/codecrafters-io/shell-starter-go/ports/driven"
 )
 
 type BufferedIO struct {
@@ -22,3 +24,9 @@ func (b *BufferedIO) Stdout() io.Writer {
 func (b *BufferedIO) Stderr() io.Writer {
 	return &b.Err
 }
+
+func (b *BufferedIO) Close() error {
+	return nil
+}
+
+var _ driven.ForInputOutput = (*BufferedIO)(nil)

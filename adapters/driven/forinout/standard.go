@@ -21,4 +21,8 @@ func (s StandardIO) Stderr() io.Writer {
 	return os.Stderr
 }
 
+func (s StandardIO) Close() error {
+	return nil
+}
+
 var _ driven.ForInputOutput = (*StandardIO)(nil)
