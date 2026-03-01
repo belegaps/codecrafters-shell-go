@@ -1,5 +1,5 @@
 package driven
 
 type ForReadingEnv interface {
-	getEnv(key string) string
+	GetEnv(key string) string
 }
