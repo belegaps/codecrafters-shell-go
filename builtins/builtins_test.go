@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+
+	"github.com/codecrafters-io/shell-starter-go/adapters/driven/forinout"
 )
 
 func TestComplete(t *testing.T) {
@@ -38,6 +40,24 @@ func TestComplete(t *testing.T) {
 				t.Errorf("Complete() got = %q, want = %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestMissingCompletion(t *testing.T) {
+	inout := forinout.BufferedIO{}
+	ac := &autoCompleter{
+		commands: map[string]BuiltinFn{},
+		inout:    &inout,
+	}
+
+	got, _ := ac.Do([]rune("tes"), 3)
+	if len(got) != 0 {
+		t.Errorf("expected empty completion result; got %q", got)
+	}
+
+	bell := inout.Out.Bytes()
+	if len(bell) != 1 || bell[0] != '\x07' {
+		t.Errorf("Expected bell character; got %q", bell)
 	}
 }
 

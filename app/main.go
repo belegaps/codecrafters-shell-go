@@ -19,8 +19,10 @@ import (
 )
 
 func main() {
+	inout := &forinout.StandardIO{}
+
 	cfg := readline.Config{
-		AutoComplete: builtins.AutoCompleter(),
+		AutoComplete: builtins.AutoCompleter(inout),
 		Prompt:       "$ ",
 	}
 
@@ -34,8 +36,6 @@ func main() {
 
 	for {
 		fmt.Print("$ ")
-
-		inout := &forinout.StandardIO{}
 
 		cmd, args, err := input.ReadInput(rl)
 		if err == nil {
