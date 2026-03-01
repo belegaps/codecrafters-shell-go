@@ -19,7 +19,12 @@ import (
 )
 
 func main() {
-	rl, err := readline.New("$ ")
+	cfg := readline.Config{
+		AutoComplete: builtins.AutoCompleter(),
+		Prompt:       "$ ",
+	}
+
+	rl, err := readline.NewEx(&cfg)
 	if err != nil {
 		panic(err)
 	}
