@@ -1,6 +1,10 @@
 package completers
 
-import "github.com/chzyer/readline"
+import (
+	"math"
+
+	"github.com/chzyer/readline"
+)
 
 func CombinedCompleter(completers ...readline.AutoCompleter) readline.AutoCompleter {
 	return &combined{
@@ -13,11 +17,29 @@ type combined struct {
 }
 
 func (c *combined) Do(line []rune, pos int) (newLine [][]rune, length int) {
+	suffixes := map[string]bool{}
+	longestCommonPrefix := math.MaxInt
+
 	for _, completer := range c.completers {
-		nl, _ := completer.Do(line, pos)
-		newLine = append(newLine, nl...)
+		nl, lcp := completer.Do(line, pos)
+
+		for _, l := range nl {
+			suffixes[string(l)] = true
+		}
+
+		if lcp < longestCommonPrefix {
+			longestCommonPrefix = lcp
+		}
 	}
-	return newLine, pos
+
+	for suffix, found := range suffixes {
+		if !found {
+			continue
+		}
+		newLine = append(newLine, []rune(suffix))
+	}
+
+	return newLine, longestCommonPrefix
 }
 
 var _ readline.AutoCompleter = (*combined)(nil)

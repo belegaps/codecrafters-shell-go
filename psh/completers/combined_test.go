@@ -19,6 +19,18 @@ func TestCombinedCompleter(t *testing.T) {
 	}
 }
 
+func TestRemovingDuplicates(t *testing.T) {
+	one := cmpl{[]string{"echo", "exit"}}
+	two := cmpl{[]string{"done", "echo"}}
+
+	combined := CombinedCompleter(one, two)
+
+	completions, _ := combined.Do([]rune("ech"), 3)
+	if len(completions) != 1 {
+		t.Errorf("expected single completion, got %q", completions)
+	}
+}
+
 type cmpl struct {
 	commands []string
 }
