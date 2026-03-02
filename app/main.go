@@ -25,9 +25,10 @@ func main() {
 
 	completer := completers.SoundingCompleter(
 		inout,
-		completers.CombinedCompleter(
-			builtins.AutoCompleter(),
-			files.AutoCompleter(env)))
+		completers.DebounceCompleter(
+			completers.CombinedCompleter(
+				builtins.AutoCompleter(),
+				files.AutoCompleter(env))))
 
 	cfg := readline.Config{
 		AutoComplete: completer,
