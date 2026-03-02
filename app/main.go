@@ -31,7 +31,7 @@ func main() {
 				files.AutoCompleter(env))))
 
 	cfg := readline.Config{
-		AutoComplete: completer,
+		AutoComplete: noopCompleter(),
 		Prompt:       "$ ",
 	}
 
@@ -41,9 +41,9 @@ func main() {
 	}
 	defer mustClose(rl)
 
-	for {
-		fmt.Print("$ ")
+	rl.Config.Listener = completers.TabCompleter(completer, rl)
 
+	for {
 		cmd, args, err := input.ReadInput(rl)
 		if err == nil {
 			err = runCommand(inout, env, cmd, args)
@@ -110,4 +110,10 @@ func findCommand(inout driven.ForInputOutput, pathEnv string, arg0 string, args 
 	cmd.Args[0] = arg0
 
 	return cmd, nil
+}
+
+func noopCompleter() *readline.PrefixCompleter {
+	return readline.PcItemDynamic(func(_ string) []string {
+		return nil
+	})
 }
