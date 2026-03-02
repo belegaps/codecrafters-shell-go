@@ -28,7 +28,7 @@ func TestNonBuiltinType(t *testing.T) {
 	expectNoErr(t, err)
 	defer removeDir(t, tmpDir)
 
-	env := map[string]string{"PATH": tmpDir}
+	env := mockPathEnv{tmpDir}
 	want := "xyz: not found\n"
 
 	inout := &forinout.BufferedIO{}
@@ -55,9 +55,7 @@ func TestExternalCommand(t *testing.T) {
 		t.Fatal("unable to set up test environment:", err)
 	}
 
-	env := map[string]string{
-		"PATH": binDir,
-	}
+	env := mockPathEnv{binDir}
 
 	want := fmt.Sprintf("test is %s\n", testCommand)
 
@@ -78,9 +76,7 @@ func TestMultiPartPath(t *testing.T) {
 
 	dirs := makeDirs(t, tempDir, "one", "two")
 
-	env := map[string]string{
-		"PATH": strings.Join(dirs, string(os.PathListSeparator)),
-	}
+	env := mockPathEnv{strings.Join(dirs, string(os.PathListSeparator))}
 
 	twoCommand := path.Join(dirs[1], "cmd")
 	err = os.WriteFile(twoCommand, []byte("#!/bin/bash"), 0755)
@@ -106,9 +102,7 @@ func TestMultiMatches(t *testing.T) {
 
 	dirs := makeDirs(t, tempDir, "one", "two")
 
-	env := map[string]string{
-		"PATH": strings.Join(dirs, ":"),
-	}
+	env := mockPathEnv{strings.Join(dirs, ":")}
 
 	oneCommand := path.Join(dirs[0], "cmd")
 	twoCommand := path.Join(dirs[1], "cmd")
@@ -144,9 +138,7 @@ func TestNotFound(t *testing.T) {
 		}
 	}
 
-	env := map[string]string{
-		"PATH": strings.Join([]string{oneDir, twoDir}, ":"),
-	}
+	env := mockPathEnv{strings.Join([]string{oneDir, twoDir}, ":")}
 
 	inout := &forinout.BufferedIO{}
 	err := Type(inout, env, []string{"cmd"})
@@ -180,4 +172,15 @@ func removeDir(t *testing.T, dir string) {
 	t.Helper()
 	err := os.RemoveAll(dir)
 	expectNoErr(t, err)
+}
+
+type mockPathEnv struct {
+	path string
+}
+
+func (m mockPathEnv) GetEnv(key string) string {
+	if key == "PATH" {
+		return m.path
+	}
+	return ""
 }

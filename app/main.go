@@ -6,23 +6,31 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"strings"
 
 	"github.com/chzyer/readline"
+	driven2 "github.com/codecrafters-io/shell-starter-go/adapters/driven"
 	"github.com/codecrafters-io/shell-starter-go/adapters/driven/forinout"
 	"github.com/codecrafters-io/shell-starter-go/builtins"
 	"github.com/codecrafters-io/shell-starter-go/files"
 	"github.com/codecrafters-io/shell-starter-go/input"
 	"github.com/codecrafters-io/shell-starter-go/ports/driven"
 	"github.com/codecrafters-io/shell-starter-go/psh"
+	"github.com/codecrafters-io/shell-starter-go/psh/completers"
 	"github.com/codecrafters-io/shell-starter-go/walk"
 )
 
 func main() {
 	inout := &forinout.StandardIO{}
+	env := driven2.OsEnvironment()
+
+	completer := completers.SoundingCompleter(
+		inout,
+		completers.CombinedCompleter(
+			builtins.AutoCompleter(),
+			files.AutoCompleter(env)))
 
 	cfg := readline.Config{
-		AutoComplete: builtins.AutoCompleter(inout),
+		AutoComplete: completer,
 		Prompt:       "$ ",
 	}
 
@@ -31,8 +39,6 @@ func main() {
 		panic(err)
 	}
 	defer mustClose(rl)
-
-	env := environment()
 
 	for {
 		fmt.Print("$ ")
@@ -55,7 +61,7 @@ func mustClose(rl *readline.Instance) {
 	}
 }
 
-func runCommand(inout driven.ForInputOutput, env map[string]string, cmd string, args []string) (err error) {
+func runCommand(inout driven.ForInputOutput, env driven.ForReadingEnv, cmd string, args []string) (err error) {
 	if inout, args, err = psh.Redirect(inout, args); err != nil {
 		return err
 	}
@@ -75,8 +81,8 @@ func runCommand(inout driven.ForInputOutput, env map[string]string, cmd string, 
 	return err
 }
 
-func execute(inout driven.ForInputOutput, env map[string]string, cmd string, args []string) error {
-	execCmd, err := findCommand(inout, env["PATH"], cmd, args)
+func execute(inout driven.ForInputOutput, env driven.ForReadingEnv, cmd string, args []string) error {
+	execCmd, err := findCommand(inout, env.GetEnv("PATH"), cmd, args)
 	if err != nil {
 		return err
 	}
@@ -103,13 +109,4 @@ func findCommand(inout driven.ForInputOutput, pathEnv string, arg0 string, args 
 	cmd.Args[0] = arg0
 
 	return cmd, nil
-}
-
-func environment() map[string]string {
-	env := map[string]string{}
-	for _, e := range os.Environ() {
-		pair := strings.SplitN(e, "=", 2)
-		env[pair[0]] = pair[1]
-	}
-	return env
 }

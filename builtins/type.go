@@ -8,7 +8,7 @@ import (
 	"github.com/codecrafters-io/shell-starter-go/walk"
 )
 
-func Type(inout driven.ForInputOutput, env map[string]string, args []string) error {
+func Type(inout driven.ForInputOutput, env driven.ForReadingEnv, args []string) error {
 	if len(args) == 0 {
 		return IllegalArgumentError
 	}
@@ -23,7 +23,7 @@ func Type(inout driven.ForInputOutput, env map[string]string, args []string) err
 	return nil
 }
 
-func checkType(inout driven.ForInputOutput, env map[string]string, arg string) error {
+func checkType(inout driven.ForInputOutput, env driven.ForReadingEnv, arg string) error {
 	stdout := func(s string) error {
 		_, err := inout.Stdout().Write([]byte(s))
 		return err
@@ -38,8 +38,8 @@ func checkType(inout driven.ForInputOutput, env map[string]string, arg string) e
 		return stdout(fmt.Sprintf("%s is a shell builtin\n", arg))
 	}
 
-	pathEnv, found := env["PATH"]
-	if !found {
+	pathEnv := env.GetEnv("PATH")
+	if pathEnv == "" {
 		return nil
 	}
 
