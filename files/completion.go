@@ -8,6 +8,7 @@ import (
 
 	"github.com/chzyer/readline"
 	ports "github.com/codecrafters-io/shell-starter-go/ports/driven"
+	"github.com/codecrafters-io/shell-starter-go/psh/completers"
 )
 
 func AutoCompleter(env ports.ForReadingEnv) readline.AutoCompleter {
@@ -20,7 +21,7 @@ type pathCompleter struct {
 	env ports.ForReadingEnv
 }
 
-func (pc *pathCompleter) Do(line []rune, pos int) (newLine [][]rune, length int) {
+func (pc *pathCompleter) Do(line []rune, pos int) (newLine [][]rune, lcp int) {
 	prefix := string(line[:pos])
 
 	commands := findCommands(pc.env.GetEnv("PATH"))
@@ -31,7 +32,8 @@ func (pc *pathCompleter) Do(line []rune, pos int) (newLine [][]rune, length int)
 		}
 	}
 
-	return newLine, pos
+	lcp = pos + completers.LongestCommonPrefix(newLine)
+	return newLine, lcp
 }
 
 func findCommands(pathEnv string) []string {

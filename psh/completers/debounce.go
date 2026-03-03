@@ -15,23 +15,33 @@ func DebounceCompleter(delegate readline.AutoCompleter) readline.AutoCompleter {
 type debounceCompleter struct {
 	delegate readline.AutoCompleter
 	last     struct {
-		line []rune
-		pos  int
+		prefix []rune
+		pos    int
 	}
 }
 
-func (d *debounceCompleter) Do(line []rune, pos int) (newLine [][]rune, length int) {
-	newLine, length = d.delegate.Do(line, pos)
+func (d *debounceCompleter) Do(line []rune, pos int) (newLine [][]rune, lcp int) {
+	newLine, lcp = d.delegate.Do(line, pos)
 	if len(newLine) > 1 {
+		// Return longest common prefix if larger than current position
+		if lcp > pos {
+			newLine = [][]rune{newLine[0][:lcp-pos]}
+			d.last.prefix = slices.Concat(line[:pos], newLine[0])
+			d.last.pos = len(d.last.prefix)
+			return
+		}
+
+		// Return options if second completion
 		if d.matchLast(line, pos) {
 			return
 		}
 
+		// Else debounce completion
 		newLine = nil
-		length = 0
+		lcp = 0
 	}
 
-	d.last.line = line
+	d.last.prefix = line[:pos]
 	d.last.pos = pos
 	return
 }
@@ -41,9 +51,9 @@ func (d *debounceCompleter) matchLast(line []rune, pos int) bool {
 		return false
 	}
 
-	if len(line) != len(d.last.line) {
+	if len(line) != len(d.last.prefix) {
 		return false
 	}
 
-	return slices.Compare(line, d.last.line) == 0
+	return slices.Compare(line, d.last.prefix) == 0
 }

@@ -30,8 +30,6 @@ func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune,
 		return line, pos, false
 	}
 
-	common -= pos
-
 	if len(suffixes) == 1 {
 		newLine = make([]rune, 0, len(line)+len(suffixes[0]))
 		newLine = append(newLine, line[:pos]...)
@@ -40,10 +38,14 @@ func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune,
 		return newLine, pos + len(suffixes[0]), true
 	}
 
-	newLine = make([]rune, 0, len(line)+common)
-	newLine = append(newLine, line[:pos]...)
-	newLine = append(newLine, suffixes[0][:common]...)
-	newLine = append(newLine, line[pos:]...)
+	common -= pos
+	if common > 0 {
+		newLine = make([]rune, 0, len(line)+common)
+		newLine = append(newLine, line[:pos]...)
+		newLine = append(newLine, suffixes[0][:common]...)
+		newLine = append(newLine, line[pos:]...)
+		return newLine, pos + len(suffixes[0]), true
+	}
 
 	options := make([]string, 0, len(suffixes))
 	for _, suffix := range suffixes {
@@ -56,5 +58,5 @@ func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune,
 	_, _ = os.Stdout.Write([]byte("\n"))
 	t.rl.Refresh()
 
-	return newLine, pos + common, true
+	return line, pos + common, true
 }

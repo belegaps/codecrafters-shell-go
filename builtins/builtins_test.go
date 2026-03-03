@@ -41,6 +41,24 @@ func TestComplete(t *testing.T) {
 	}
 }
 
+func TestLongestCommonPrefix(t *testing.T) {
+	ac := &autoCompleter{
+		commands: map[string]BuiltinFn{
+			"go":        nil,
+			"git":       nil,
+			"git-shell": nil,
+			"grep":      nil,
+		},
+	}
+
+	input := []rune("gi")
+
+	_, lcp := ac.Do(input, len(input))
+	if lcp != 3 {
+		t.Errorf("expected longest common prefix to be 3; got %d", lcp)
+	}
+}
+
 func sorted(newLine [][]rune) (got []string) {
 	for _, w := range newLine {
 		got = append(got, string(w))

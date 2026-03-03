@@ -1,6 +1,7 @@
 package files
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -24,6 +25,23 @@ func TestAutoCompleter(t *testing.T) {
 	lines, _ := ac.Do([]rune{'t'}, 1)
 	if len(lines) != 2 {
 		t.Errorf("expected 2 lines, got %q", lines)
+	}
+}
+
+func TestLongestCommonPrefix(t *testing.T) {
+	tmpDir, err := os.MkdirTemp("", "auto-completer")
+	require.NoError(t, err)
+	defer removeAll(t, tmpDir)
+
+	pathDirs := createXyzPaths(t, tmpDir)
+	path := strings.Join(pathDirs, string(os.PathListSeparator))
+
+	env := &fre{path}
+	ac := AutoCompleter(env)
+
+	_, lcp := ac.Do([]rune("xyz"), 3)
+	if lcp != 4 {
+		t.Errorf("expected longest common prefix to be 4, got %d", lcp)
 	}
 }
 
@@ -90,6 +108,24 @@ func createPaths(t *testing.T, tmpDir string) []string {
 		}
 
 		err := os.WriteFile(filepath.Join(path, dirName), []byte("#!/usr/bin/env bash"), permissions)
+		require.NoError(t, err)
+	}
+	return paths
+}
+
+func createXyzPaths(t *testing.T, tmpDir string) []string {
+	dirNames := []string{"one", "two", "three"}
+	paths := make([]string, 0, len(dirNames))
+	for _, dirName := range dirNames {
+		path := filepath.Join(tmpDir, dirName)
+		require.NoError(t, os.MkdirAll(path, 0700))
+
+		paths = append(paths, path)
+
+		err := os.WriteFile(
+			filepath.Join(path, fmt.Sprintf("xyz_%s", dirName)),
+			[]byte("#!/usr/bin/env bash"),
+			0755)
 		require.NoError(t, err)
 	}
 	return paths

@@ -6,6 +6,7 @@ import (
 	"github.com/chzyer/readline"
 	"github.com/codecrafters-io/shell-starter-go/adapters/driven"
 	ports "github.com/codecrafters-io/shell-starter-go/ports/driven"
+	"github.com/codecrafters-io/shell-starter-go/psh/completers"
 )
 
 var Builtins = map[string]BuiltinFn{}
@@ -48,5 +49,5 @@ func (ac *autoCompleter) Do(line []rune, pos int) (newLine [][]rune, length int)
 			newLine = append(newLine, append([]rune(name)[pos:], ' '))
 		}
 	}
-	return newLine, pos
+	return newLine, pos + completers.LongestCommonPrefix(newLine)
 }
