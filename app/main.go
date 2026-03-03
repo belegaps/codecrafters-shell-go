@@ -7,15 +7,14 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/chzyer/readline"
 	driven2 "github.com/codecrafters-io/shell-starter-go/adapters/driven"
 	"github.com/codecrafters-io/shell-starter-go/adapters/driven/forinout"
 	"github.com/codecrafters-io/shell-starter-go/builtins"
 	"github.com/codecrafters-io/shell-starter-go/files"
 	"github.com/codecrafters-io/shell-starter-go/input"
+	"github.com/codecrafters-io/shell-starter-go/linereader"
 	"github.com/codecrafters-io/shell-starter-go/ports/driven"
 	"github.com/codecrafters-io/shell-starter-go/psh"
-	"github.com/codecrafters-io/shell-starter-go/psh/completers"
 	"github.com/codecrafters-io/shell-starter-go/walk"
 )
 
@@ -23,28 +22,14 @@ func main() {
 	inout := &forinout.StandardIO{}
 	env := driven2.OsEnvironment()
 
-	completer := completers.SoundingCompleter(
-		inout,
-		completers.DebounceCompleter(
-			completers.CombinedCompleter(
-				builtins.AutoCompleter(),
-				files.AutoCompleter(env))))
-
-	cfg := readline.Config{
-		AutoComplete: noopCompleter(),
-		Prompt:       "$ ",
-	}
-
-	rl, err := readline.NewEx(&cfg)
+	lr, err := linereader.NewLineReader(inout, env)
 	if err != nil {
 		panic(err)
 	}
-	defer mustClose(rl)
-
-	rl.Config.Listener = completers.TabCompleter(completer, rl)
+	defer mustClose(lr)
 
 	for {
-		cmd, args, err := input.ReadInput(rl)
+		cmd, args, err := input.ReadInput(lr)
 		if err == nil {
 			err = runCommand(inout, env, cmd, args)
 		}
@@ -55,7 +40,7 @@ func main() {
 	}
 }
 
-func mustClose(rl *readline.Instance) {
+func mustClose(rl io.Closer) {
 	err := rl.Close()
 	if err != nil {
 		panic(err)
@@ -110,10 +95,4 @@ func findCommand(inout driven.ForInputOutput, pathEnv string, arg0 string, args 
 	cmd.Args[0] = arg0
 
 	return cmd, nil
-}
-
-func noopCompleter() *readline.PrefixCompleter {
-	return readline.PcItemDynamic(func(_ string) []string {
-		return nil
-	})
 }

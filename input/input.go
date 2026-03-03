@@ -1,11 +1,11 @@
 package input
 
 import (
-	"github.com/chzyer/readline"
+	"github.com/codecrafters-io/shell-starter-go/linereader"
 )
 
-func ReadInput(rl *readline.Instance) (string, []string, error) {
-	input, err := rl.Readline()
+func ReadInput(lr *linereader.Instance) (string, []string, error) {
+	input, err := lr.Readline()
 	if err != nil {
 		return "", nil, err
 	}

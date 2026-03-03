@@ -1,0 +1,54 @@
+package linereader
+
+import (
+	"io"
+
+	"github.com/chzyer/readline"
+	"github.com/codecrafters-io/shell-starter-go/builtins"
+	"github.com/codecrafters-io/shell-starter-go/files"
+	"github.com/codecrafters-io/shell-starter-go/ports/driven"
+	"github.com/codecrafters-io/shell-starter-go/psh/completers"
+)
+
+func NewLineReader(inout driven.ForInputOutput, env driven.ForReadingEnv) (*Instance, error) {
+	rl, err := readline.NewEx(&readline.Config{
+		AutoComplete: noopCompleter(),
+		Prompt:       "$ ",
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	completer := completers.SoundingCompleter(
+		inout,
+		completers.DebounceCompleter(
+			completers.CombinedCompleter(
+				builtins.AutoCompleter(),
+				files.AutoCompleter(env))))
+
+	rl.Config.Listener = completers.TabCompleter(completer, rl)
+
+	return &Instance{
+		rl: rl,
+	}, nil
+}
+
+type Instance struct {
+	rl *readline.Instance
+}
+
+func (lr *Instance) Close() error {
+	return lr.rl.Close()
+}
+
+func (lr *Instance) Readline() (string, error) {
+	return lr.rl.Readline()
+}
+
+var _ io.Closer = (*Instance)(nil)
+
+func noopCompleter() *readline.PrefixCompleter {
+	return readline.PcItemDynamic(func(_ string) []string {
+		return nil
+	})
+}
