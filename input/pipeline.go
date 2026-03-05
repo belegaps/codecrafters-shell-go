@@ -89,17 +89,12 @@ func (p *pipeline) Execute(inout driven.ForInputOutput, env driven.ForReadingEnv
 
 func waitAndClose(w process2.Waiter, c io.Closer) error {
 	err := w.Wait()
-	if err == nil {
-		err = c.Close()
-	}
+	_ = c.Close()
 	return err
 }
 
 func mustWaitAndClose(w process2.Waiter, c io.Closer) {
-	err := waitAndClose(w, c)
-	if err != nil {
-		panic(err)
-	}
+	_ = waitAndClose(w, c)
 }
 
 type pipelineWaiter struct {

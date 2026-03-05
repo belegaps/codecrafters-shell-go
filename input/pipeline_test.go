@@ -1,6 +1,7 @@
 package input
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -63,6 +64,19 @@ func TestExecutePipeline(t *testing.T) {
 	if strings.TrimSpace(inout.Out.String()) != "1-one\n2-two\n3-three" {
 		t.Errorf("expected '1-one\\n2-two\\n3-three', got %q", inout.Out.String())
 	}
+}
+
+func TestFailingPipeline(t *testing.T) {
+	tmpDir := t.TempDir()
+	nonExistent := filepath.Join(tmpDir, "non-existent")
+
+	r := newStringReader(fmt.Sprintf("ls -1 %s\n", nonExistent))
+	pl, err := ParsePipeline(r, []rune{'\n'})
+	require.NoError(t, err)
+
+	inout := &forinout.BufferedIO{}
+	err = pl.Execute(inout, driven2.OsEnvironment())
+	require.Error(t, err)
 }
 
 func removeAll(t *testing.T, path string) {
