@@ -21,11 +21,9 @@ type Expression interface {
 }
 
 func ParseExpression(inp Reader, terminals []rune) (Expression, error) {
-	tkTerminals := append(terminals, ' ', '\t')
-
 	var tokens []Token
 	for !slices.Contains(terminals, inp.Current()) {
-		tokens = append(tokens, ParseToken(inp, tkTerminals))
+		tokens = append(tokens, ParseToken(inp, terminals))
 
 		inp.SkipWhitespace()
 
