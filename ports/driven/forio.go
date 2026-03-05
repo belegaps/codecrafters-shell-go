@@ -5,7 +5,7 @@ import "io"
 type ForInputOutput interface {
 	io.Closer
 
-	Stdin() io.Reader
-	Stdout() io.Writer
-	Stderr() io.Writer
+	Stdin() io.ReadCloser
+	Stdout() io.WriteCloser
+	Stderr() io.WriteCloser
 }

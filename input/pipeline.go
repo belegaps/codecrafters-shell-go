@@ -53,49 +53,55 @@ func (p *pipeline) Execute(inout driven.ForInputOutput, env driven.ForReadingEnv
 	var waiter *pipelineWaiter
 
 	for i, expr := range p.exprs {
-		var err error
 		waiter = &pipelineWaiter{
 			prev: waiter,
 		}
 
 		exprInout := forinout.RedirectIO{
-			In:  nextIn,
-			Err: stderr,
+			First: i == 0,
+			Last:  i+1 == len(p.exprs),
+			In:    nextIn,
+			Err:   stderr,
 		}
 
-		if i+1 >= len(p.exprs) {
+		var err error
+		if exprInout.Last {
 			exprInout.Out = lastOut
 		} else {
-			reader, writer, err := os.Pipe()
+			nextIn, exprInout.Out, err = os.Pipe()
 			if err != nil {
 				return err
 			}
-
-			waiter.closers = append(waiter.closers, reader, writer)
-
-			nextIn = reader
-			exprInout.Out = writer
 		}
 
 		waiter.process, err = expr.Start(&exprInout, env)
 		if err != nil {
 			return err
 		}
+
+		go mustWaitAndClose(waiter.process, &exprInout)
 	}
 
 	if waiter != nil {
-		err := waiter.Wait()
-		if err != nil {
-			return err
-		}
-
-		err = waiter.Close()
-		if err != nil {
-			return err
-		}
+		return waitAndClose(waiter, waiter)
 	}
 
 	return nil
+}
+
+func waitAndClose(w process2.Waiter, c io.Closer) error {
+	err := w.Wait()
+	if err == nil {
+		err = c.Close()
+	}
+	return err
+}
+
+func mustWaitAndClose(w process2.Waiter, c io.Closer) {
+	err := waitAndClose(w, c)
+	if err != nil {
+		panic(err)
+	}
 }
 
 type pipelineWaiter struct {
@@ -113,8 +119,8 @@ func (w *pipelineWaiter) Close() error {
 	return errors.Join(errs...)
 }
 
-func (w *pipelineWaiter) Wait() error {
-	err := w.process.Wait()
+func (w *pipelineWaiter) Wait() (err error) {
+	err = w.process.Wait()
 	if err != nil {
 		return err
 	}

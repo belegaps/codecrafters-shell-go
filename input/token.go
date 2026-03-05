@@ -21,7 +21,9 @@ type Token interface {
 var redirectRegex = regexp.MustCompile(`^(\d*)(>>?)(.*)$`)
 
 func ParseToken(inp Reader, terminals []rune) (tk Token) {
-	runes := parseRunes(inp, terminals)
+	rnTerminals := append(terminals, ' ', '\t')
+
+	runes := parseRunes(inp, rnTerminals)
 
 	groups := redirectRegex.FindStringSubmatch(string(runes))
 	if len(groups) == 0 {
@@ -31,7 +33,7 @@ func ParseToken(inp Reader, terminals []rune) (tk Token) {
 	if groups[3] == "" {
 		inp.SkipWhitespace()
 
-		target := parseRunes(inp, terminals)
+		target := parseRunes(inp, rnTerminals)
 		groups = append(groups[:3], string(target))
 	}
 

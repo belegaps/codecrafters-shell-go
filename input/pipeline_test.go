@@ -1,8 +1,13 @@
 package input
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/codecrafters-io/shell-starter-go/adapters/driven/forinout"
+	"github.com/codecrafters-io/shell-starter-go/ports/driven"
 	"github.com/codecrafters-io/shell-starter-go/require"
 )
 
@@ -17,3 +22,47 @@ func TestSimplePipeline(t *testing.T) {
 		t.Errorf("expected 2 expressions, got %d", len(exprs))
 	}
 }
+
+func TestExecutePipeline(t *testing.T) {
+	tmpDir, err := os.MkdirTemp("", "execute-pipeline-")
+	require.NoError(t, err)
+	defer removeAll(t, tmpDir)
+
+	for _, name := range []string{"1-one", "2-two", "3-three"} {
+		err = os.WriteFile(filepath.Join(tmpDir, name), []byte("hello world"), 0600)
+		require.NoError(t, err)
+	}
+
+	err = os.Chdir(tmpDir)
+	require.NoError(t, err)
+
+	r := newStringReader("ls | cat\n")
+	pl, err := ParsePipeline(r, []rune{'\n'})
+	require.NoError(t, err)
+
+	inout := forinout.BufferedIO{}
+	err = pl.Execute(&inout, testEnv{
+		"PATH": os.Getenv("PATH"),
+	})
+	require.NoError(t, err)
+
+	if strings.TrimSpace(inout.Out.String()) != "1-one\n2-two\n3-three" {
+		t.Errorf("expected '1-one\\n2-two\\n3-three', got %q", inout.Out.String())
+	}
+}
+
+func removeAll(t *testing.T, path string) {
+	err := os.RemoveAll(path)
+	require.NoError(t, err)
+}
+
+type testEnv map[string]string
+
+func (t testEnv) GetEnv(key string) string {
+	if val, ok := t[key]; ok {
+		return val
+	}
+	return ""
+}
+
+var _ driven.ForReadingEnv = (*testEnv)(nil)

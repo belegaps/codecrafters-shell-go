@@ -13,16 +13,16 @@ type BufferedIO struct {
 	Err bytes.Buffer
 }
 
-func (b *BufferedIO) Stdin() io.Reader {
-	return &b.In
+func (b *BufferedIO) Stdin() io.ReadCloser {
+	return &closeableBuffer{&b.In}
 }
 
-func (b *BufferedIO) Stdout() io.Writer {
-	return &b.Out
+func (b *BufferedIO) Stdout() io.WriteCloser {
+	return &closeableBuffer{&b.Out}
 }
 
-func (b *BufferedIO) Stderr() io.Writer {
-	return &b.Err
+func (b *BufferedIO) Stderr() io.WriteCloser {
+	return &closeableBuffer{&b.Err}
 }
 
 func (b *BufferedIO) Close() error {
@@ -30,3 +30,21 @@ func (b *BufferedIO) Close() error {
 }
 
 var _ driven.ForInputOutput = (*BufferedIO)(nil)
+
+type closeableBuffer struct {
+	b *bytes.Buffer
+}
+
+func (c *closeableBuffer) Read(p []byte) (n int, err error) {
+	return c.b.Read(p)
+}
+
+func (c *closeableBuffer) Write(p []byte) (n int, err error) {
+	return c.b.Write(p)
+}
+
+func (c *closeableBuffer) Close() error {
+	return nil
+}
+
+var _ io.ReadWriteCloser = (*closeableBuffer)(nil)

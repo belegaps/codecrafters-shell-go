@@ -9,15 +9,15 @@ import (
 
 type StandardIO struct{}
 
-func (s StandardIO) Stdin() io.Reader {
+func (s StandardIO) Stdin() io.ReadCloser {
 	return os.Stdin
 }
 
-func (s StandardIO) Stdout() io.Writer {
+func (s StandardIO) Stdout() io.WriteCloser {
 	return os.Stdout
 }
 
-func (s StandardIO) Stderr() io.Writer {
+func (s StandardIO) Stderr() io.WriteCloser {
 	return os.Stderr
 }
 

@@ -7,59 +7,34 @@ import (
 	"github.com/codecrafters-io/shell-starter-go/ports/driven"
 )
 
-func NewRedirectIO(base driven.ForInputOutput) *RedirectIO {
-	inout := &RedirectIO{
-		In:   base.Stdin(),
-		Out:  base.Stdout(),
-		Err:  base.Stderr(),
-		base: base,
-	}
-	return inout
-}
-
 type RedirectIO struct {
-	In        io.Reader
-	Out       io.Writer
-	Err       io.Writer
-	base      driven.ForInputOutput
-	closables []io.Closer
+	First bool
+	Last  bool
+	In    io.ReadCloser
+	Out   io.WriteCloser
+	Err   io.WriteCloser
 }
 
-func (r *RedirectIO) Stdin() io.Reader {
+func (r *RedirectIO) Stdin() io.ReadCloser {
 	return r.In
 }
 
-func (r *RedirectIO) Stdout() io.Writer {
+func (r *RedirectIO) Stdout() io.WriteCloser {
 	return r.Out
 }
 
-func (r *RedirectIO) Stderr() io.Writer {
+func (r *RedirectIO) Stderr() io.WriteCloser {
 	return r.Err
-}
-
-func (r *RedirectIO) RedirectOutTo(closer io.WriteCloser) {
-	r.Out = closer
-	r.closables = append(r.closables, closer)
-}
-
-func (r *RedirectIO) RedirectErrTo(closer io.WriteCloser) {
-	r.Err = closer
-	r.closables = append(r.closables, closer)
 }
 
 func (r *RedirectIO) Close() error {
 	var errs []error
-	for _, c := range r.closables {
-		err := c.Close()
-		if err != nil {
-			errs = append(errs, err)
-		}
+	if !r.First {
+		errs = append(errs, r.In.Close())
 	}
-
-	if err := r.base.Close(); err != nil {
-		errs = append(errs, err)
+	if !r.Last {
+		errs = append(errs, r.Out.Close())
 	}
-
 	return errors.Join(errs...)
 }
 

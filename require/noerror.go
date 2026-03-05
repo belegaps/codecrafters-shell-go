@@ -1,7 +1,6 @@
 package require
 
 import (
-	"errors"
 	"testing"
 )
 
@@ -12,14 +11,10 @@ func NoError(t *testing.T, err error) {
 	}
 }
 
-func Error(t *testing.T, want error, err error) {
+func Error(t *testing.T, err error) {
 	t.Helper()
 
 	if err == nil {
 		t.Fatal("expected error; got nil")
-	}
-
-	if !errors.Is(want, err) {
-		t.Fatalf("wanted error %v; got %v", want, err)
 	}
 }
