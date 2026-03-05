@@ -47,15 +47,10 @@ func ParseExpression(inp Reader, terminals []rune) (Expression, error) {
 type expression struct {
 	args      []string
 	redirects []Redirect
-	closers   []io.Closer
 }
 
 func (e *expression) Close() error {
-	var errs []error
-	for _, closer := range e.closers {
-		errs = append(errs, closer.Close())
-	}
-	return errors.Join(errs...)
+	return nil
 }
 
 func (e *expression) Args() []string {
@@ -67,26 +62,35 @@ func (e *expression) Redirects() []Redirect {
 }
 
 func (e *expression) Start(inout driven.ForInputOutput, env driven.ForReadingEnv) (external.Process, error) {
-	inout, err := e.applyRedirects(inout)
+	inout, closers, err := e.applyRedirects(inout)
 	if err != nil {
+		closeAll(closers)
 		return nil, err
 	}
 
 	var process external.Process
 	process, err = e.runCommand(inout, env)
 	if err != nil {
+		closeAll(closers)
 		return nil, err
 	}
+
+	go func(w external.Waiter, closers []io.Closer) {
+		_ = w.Wait()
+		closeAll(closers)
+	}(process, closers)
 
 	return process, nil
 }
 
-func (e *expression) applyRedirects(inout driven.ForInputOutput) (driven.ForInputOutput, error) {
+func (e *expression) applyRedirects(inout driven.ForInputOutput) (driven.ForInputOutput, []io.Closer, error) {
 	rio := forinout.RedirectIO{
 		In:  inout.Stdin(),
 		Out: inout.Stdout(),
 		Err: inout.Stderr(),
 	}
+
+	var closers []io.Closer
 
 	for _, redirect := range e.redirects {
 		var writer io.WriteCloser
@@ -101,10 +105,10 @@ func (e *expression) applyRedirects(inout driven.ForInputOutput) (driven.ForInpu
 		if target != "" {
 			writer, err = os.OpenFile(target, permissions, 0644)
 			if err != nil {
-				return nil, err
+				return nil, closers, err
 			}
 
-			e.closers = append(e.closers, writer)
+			closers = append(closers, writer)
 		}
 
 		if redirect.FileDesc() == 1 {
@@ -114,7 +118,7 @@ func (e *expression) applyRedirects(inout driven.ForInputOutput) (driven.ForInpu
 		}
 	}
 
-	return &rio, nil
+	return &rio, closers, nil
 }
 
 func (e *expression) runCommand(inout driven.ForInputOutput, env driven.ForReadingEnv) (process external.Process, err error) {
@@ -122,7 +126,9 @@ func (e *expression) runCommand(inout driven.ForInputOutput, env driven.ForReadi
 	args := e.args[1:]
 
 	process, err = builtins.Execute(inout, env, cmd, args)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err == nil {
+		return process, nil
+	} else if !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
 
@@ -130,3 +136,9 @@ func (e *expression) runCommand(inout driven.ForInputOutput, env driven.ForReadi
 }
 
 var _ Expression = (*expression)(nil)
+
+func closeAll(closers []io.Closer) {
+	for _, closer := range closers {
+		_ = closer.Close()
+	}
+}
