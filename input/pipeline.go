@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"slices"
 
 	"github.com/codecrafters-io/shell-starter-go/adapters/driven/forinout"
 	process2 "github.com/codecrafters-io/shell-starter-go/external"
@@ -20,23 +21,20 @@ func ParsePipeline(inp Reader, terminals []rune) (Pipeline, error) {
 
 	pl := pipeline{}
 
-	exp, err := ParseExpression(inp, exTerminal)
-	if err != nil {
-		return nil, err
-	}
-
-	pl.exprs = append(pl.exprs, exp)
-
-	for '|' == inp.Current() {
-		_ = inp.Next()
-		inp.SkipWhitespace()
-
-		exp, err = ParseExpression(inp, exTerminal)
+	for !slices.Contains(terminals, inp.Current()) {
+		exp, err := ParseExpression(inp, exTerminal)
 		if err != nil {
 			return nil, err
 		}
 
 		pl.exprs = append(pl.exprs, exp)
+
+		if '|' != inp.Current() {
+			break
+		}
+
+		_ = inp.Next()
+		inp.SkipWhitespace()
 	}
 
 	return &pl, nil

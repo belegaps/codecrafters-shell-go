@@ -1,6 +1,9 @@
 package input
 
 import (
+	"errors"
+	"io"
+
 	"github.com/codecrafters-io/shell-starter-go/linereader"
 )
 
@@ -34,6 +37,9 @@ type inputReader struct {
 }
 
 func (i *inputReader) Current() rune {
+	if i.idx >= len(i.line) {
+		return EOF
+	}
 	return i.line[i.idx]
 }
 
@@ -42,12 +48,15 @@ func (i *inputReader) Next() rune {
 
 	if i.idx >= len(i.line) {
 		line, err := i.lr.Readline()
-		if err != nil {
+		if errors.Is(err, io.EOF) {
+			i.line = []rune("exit\n")
+			i.idx = 0
+		} else if err == nil {
+			i.line = []rune(line + "\n")
+			i.idx = 0
+		} else {
 			return EOF
 		}
-
-		i.line = []rune(line + "\n")
-		i.idx = 0
 	}
 
 	return i.line[i.idx]

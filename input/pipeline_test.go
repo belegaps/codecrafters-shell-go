@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	driven2 "github.com/codecrafters-io/shell-starter-go/adapters/driven"
 	"github.com/codecrafters-io/shell-starter-go/adapters/driven/forinout"
 	"github.com/codecrafters-io/shell-starter-go/ports/driven"
 	"github.com/codecrafters-io/shell-starter-go/require"
@@ -21,6 +22,19 @@ func TestSimplePipeline(t *testing.T) {
 	if len(exprs) != 2 {
 		t.Errorf("expected 2 expressions, got %d", len(exprs))
 	}
+}
+
+func TestEmptyInput(t *testing.T) {
+	r := newStringReader("\n")
+
+	p, err := ParsePipeline(r, []rune{'\n'})
+	require.NoError(t, err)
+
+	inout := &forinout.BufferedIO{}
+	env := driven2.OsEnvironment()
+
+	err = p.Execute(inout, env)
+	require.NoError(t, err)
 }
 
 func TestExecutePipeline(t *testing.T) {
