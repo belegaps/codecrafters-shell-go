@@ -60,7 +60,7 @@ func testWait(t *testing.T, tmpDir string) {
 	}
 }
 
-func testMultipleWaiters(t *testing.T, tmpDir string) {
+func testMultipleWaiters(t *testing.T, _ string) {
 	inout := &forinout.BufferedIO{}
 	env := driven.OsEnvironment()
 
