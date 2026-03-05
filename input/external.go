@@ -11,7 +11,12 @@ import (
 	"github.com/codecrafters-io/shell-starter-go/walk"
 )
 
-func execute(inout driven.ForInputOutput, env driven.ForReadingEnv, cmd string, args []string) (external.Process, error) {
+func execute(
+	inout driven.ForInputOutput,
+	env driven.ForReadingEnv,
+	cmd string,
+	args []string,
+) (external.Process, error) {
 	execCmd, err := findCommand(inout, env.GetEnv("PATH"), cmd, args)
 	if err != nil {
 		return nil, err
@@ -26,7 +31,7 @@ func execute(inout driven.ForInputOutput, env driven.ForReadingEnv, cmd string, 
 		return nil, err
 	}
 
-	return &externalProcess{execCmd}, nil
+	return newExternalProcess(execCmd), nil
 }
 
 func findCommand(inout driven.ForInputOutput, pathEnv string, arg0 string, args []string) (*exec.Cmd, error) {
@@ -47,15 +52,68 @@ func findCommand(inout driven.ForInputOutput, pathEnv string, arg0 string, args 
 }
 
 type externalProcess struct {
-	cmd *exec.Cmd
+	cmd  *exec.Cmd
+	wait chan chan error
+}
+
+func newExternalProcess(cmd *exec.Cmd) *externalProcess {
+	proc := externalProcess{
+		cmd:  cmd,
+		wait: make(chan chan error),
+	}
+
+	done := make(chan error)
+	go proc.monitorProcess(done)
+	go proc.eventLoop(done)
+	return &proc
 }
 
 func (e *externalProcess) Close() error {
+	close(e.wait)
 	return nil
 }
 
 func (e *externalProcess) Wait() error {
-	return e.cmd.Wait()
+	ch := make(chan error)
+	e.wait <- ch
+	err := <-ch
+	close(ch)
+	return err
+}
+
+func (e *externalProcess) monitorProcess(done chan error) {
+	err := e.cmd.Wait()
+	done <- err
+}
+
+func (e *externalProcess) eventLoop(done chan error) {
+	var waiters []chan error
+	var err error
+
+	exited := false
+
+loop:
+	for {
+		select {
+		case err = <-done:
+			exited = true
+			for _, waiter := range waiters {
+				waiter <- err
+			}
+			waiters = nil
+
+		case waiter, ok := <-e.wait:
+			if !ok {
+				break loop
+			}
+			if exited {
+				waiter <- err
+			} else {
+				waiters = append(waiters, waiter)
+			}
+		}
+	}
+	close(done)
 }
 
 var _ external.Process = (*externalProcess)(nil)
