@@ -1,7 +1,6 @@
 package input
 
 import (
-	"errors"
 	"io"
 	"os"
 	"slices"
@@ -125,11 +124,9 @@ func (e *expression) runCommand(inout driven.ForInputOutput, env driven.ForReadi
 	cmd := e.args[0]
 	args := e.args[1:]
 
-	process, err = builtins.Execute(inout, env, cmd, args)
-	if err == nil {
-		return process, nil
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return nil, err
+	var found bool
+	if process, found, err = builtins.Execute(inout, env, cmd, args); found {
+		return process, err
 	}
 
 	return execute(inout, env, cmd, args)

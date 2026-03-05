@@ -13,16 +13,21 @@ import (
 
 var Builtins = map[string]BuiltinFn{}
 
-func Execute(inout ports.ForInputOutput, env ports.ForReadingEnv, cmd string, args []string) (external.Process, error) {
+func Execute(
+	inout ports.ForInputOutput,
+	env ports.ForReadingEnv,
+	cmd string,
+	args []string,
+) (external.Process, bool, error) {
 	if command, found := Builtins[cmd]; !found {
-		return nil, os.ErrNotExist
+		return nil, false, os.ErrNotExist
 	} else {
 		err := command(inout, env, args)
 		if err != nil {
-			return nil, err
+			return nil, true, err
 		}
 
-		return &builtinProcess{}, nil
+		return &builtinProcess{}, true, nil
 	}
 }
 

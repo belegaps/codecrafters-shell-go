@@ -79,6 +79,26 @@ func TestFailingPipeline(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestFailingChangeDir(t *testing.T) {
+	tmpDir := t.TempDir()
+	nonExistent := filepath.Join(tmpDir, "non-existent")
+
+	wantErr := fmt.Sprintf("cd: %s: No such file or directory\n", nonExistent)
+
+	r := newStringReader(fmt.Sprintf("cd %s\n", nonExistent))
+	pl, err := ParsePipeline(r, []rune{'\n'})
+	require.NoError(t, err)
+
+	inout := &forinout.BufferedIO{}
+	err = pl.Execute(inout, driven2.OsEnvironment())
+	require.Error(t, err)
+
+	gotErr := inout.Err.String()
+	if gotErr != wantErr {
+		t.Errorf("expected %q, got %q", wantErr, gotErr)
+	}
+}
+
 func removeAll(t *testing.T, path string) {
 	err := os.RemoveAll(path)
 	require.NoError(t, err)
