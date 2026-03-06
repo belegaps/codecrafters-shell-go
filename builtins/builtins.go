@@ -131,8 +131,8 @@ func init() {
 		return Cd(inout, driven.ForManagingCwdAdapter, args)
 	}
 
-	Builtins["history"] = func(inout ports.ForInputOutput, _ ports.ForReadingEnv, history ports.ForKeepingHistory, _ []string) error {
-		return History(inout, history)
+	Builtins["history"] = func(inout ports.ForInputOutput, _ ports.ForReadingEnv, history ports.ForKeepingHistory, args []string) error {
+		return History(inout, history, args)
 	}
 }
 
