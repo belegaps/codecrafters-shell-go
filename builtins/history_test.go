@@ -48,7 +48,7 @@ func TestHistoryListing(t *testing.T) {
 func TestLimitedOutput(t *testing.T) {
 	defer require.NoPanic(t)
 
-	want := "    2  two\n    3  three\n    4  history 2\n"
+	want := "    3  three\n    4  history 2\n"
 
 	history := driven.NewHistoryRepository()
 
