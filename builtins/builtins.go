@@ -22,23 +22,87 @@ func Execute(
 	if command, found := Builtins[cmd]; !found {
 		return nil, false, os.ErrNotExist
 	} else {
-		err := command(inout, env, args)
-		if err != nil {
-			return nil, true, err
-		}
-
-		return &builtinProcess{}, true, nil
+		process := newBuiltinProcess(inout, env, command, args)
+		return process, true, nil
 	}
 }
 
-type builtinProcess struct{}
+type builtinProcess struct {
+	errResult error
+	builtin   BuiltinFn
+	wait      chan chan error
+}
 
-func (b builtinProcess) Close() error {
+func newBuiltinProcess(
+	inout ports.ForInputOutput,
+	env ports.ForReadingEnv,
+	command BuiltinFn,
+	args []string,
+) *builtinProcess {
+	proc := builtinProcess{
+		wait: make(chan chan error),
+	}
+
+	done := make(chan error)
+	go proc.runCommand(done, inout, env, command, args)
+	go proc.eventLoop(done)
+	return &proc
+}
+
+func (b *builtinProcess) Close() error {
+	close(b.wait)
 	return nil
 }
 
-func (b builtinProcess) Wait() error {
-	return nil
+func (b *builtinProcess) Wait() (err error) {
+	ch := make(chan error)
+	defer func() {
+		if reason := recover(); reason != nil {
+			err = b.errResult
+		}
+		close(ch)
+	}()
+	b.wait <- ch
+	err = <-ch
+	return err
+}
+
+func (b *builtinProcess) runCommand(
+	done chan error,
+	inout ports.ForInputOutput,
+	env ports.ForReadingEnv,
+	command BuiltinFn,
+	args []string,
+) {
+	done <- command(inout, env, args)
+}
+
+func (b *builtinProcess) eventLoop(done chan error) {
+	var waiters []chan error
+	var err error
+	var exited bool
+loop:
+	for {
+		select {
+		case waiter, ok := <-b.wait:
+			if !ok {
+				break loop
+			}
+			if exited {
+				waiter <- err
+			} else {
+				waiters = append(waiters, waiter)
+			}
+		case err = <-done:
+			b.errResult = err
+			exited = true
+			for _, waiter := range waiters {
+				waiter <- err
+			}
+			waiters = nil
+		}
+	}
+	close(done)
 }
 
 var _ external.Process = (*builtinProcess)(nil)

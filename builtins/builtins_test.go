@@ -1,9 +1,15 @@
 package builtins
 
 import (
+	"io"
 	"reflect"
 	"slices"
+	"sync"
 	"testing"
+
+	"github.com/codecrafters-io/shell-starter-go/adapters/driven"
+	"github.com/codecrafters-io/shell-starter-go/adapters/driven/forinout"
+	"github.com/codecrafters-io/shell-starter-go/require"
 )
 
 func TestComplete(t *testing.T) {
@@ -59,10 +65,56 @@ func TestLongestCommonPrefix(t *testing.T) {
 	}
 }
 
+func TestExecute(t *testing.T) {
+	inout := forinout.BufferedIO{}
+	env := driven.OsEnvironment()
+
+	process, found, err := Execute(&inout, env, "type", []string{"echo"})
+	require.NoError(t, err)
+	require.True(t, found)
+	defer mustClose(process)
+
+	err = process.Wait()
+	require.NoError(t, err)
+
+	gotOut := inout.Out.String()
+	wantOut := "echo is a shell builtin\n"
+
+	if gotOut != wantOut {
+		t.Errorf("expecetd output %q; got = %q", wantOut, gotOut)
+	}
+}
+
+func TestMultipleWaiters(t *testing.T) {
+	inout := forinout.BufferedIO{}
+	env := driven.OsEnvironment()
+
+	process, found, err := Execute(
+		&inout, env, "echo", []string{"type", "is", "a", "shell", "builtin"})
+	require.NoError(t, err)
+	require.True(t, found)
+	defer mustClose(process)
+
+	fn := func() {
+		err := process.Wait()
+		require.NoError(t, err)
+	}
+
+	wg := sync.WaitGroup{}
+	wg.Go(fn)
+	wg.Go(fn)
+
+	wg.Wait()
+}
+
 func sorted(newLine [][]rune) (got []string) {
 	for _, w := range newLine {
 		got = append(got, string(w))
 	}
 	slices.Sort(got)
 	return
+}
+
+func mustClose(c io.Closer) {
+	_ = c.Close()
 }
