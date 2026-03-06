@@ -16,7 +16,7 @@ type Expression interface {
 
 	Args() []string
 	Redirects() []Redirect
-	Start(inout driven.ForInputOutput, env driven.ForReadingEnv) (external.Process, error)
+	Start(inout driven.ForInputOutput, env driven.ForReadingEnv, history driven.ForKeepingHistory) (external.Process, error)
 }
 
 func ParseExpression(inp Reader, terminals []rune) (Expression, error) {
@@ -60,7 +60,11 @@ func (e *expression) Redirects() []Redirect {
 	return e.redirects
 }
 
-func (e *expression) Start(inout driven.ForInputOutput, env driven.ForReadingEnv) (external.Process, error) {
+func (e *expression) Start(
+	inout driven.ForInputOutput,
+	env driven.ForReadingEnv,
+	history driven.ForKeepingHistory,
+) (external.Process, error) {
 	inout, closers, err := e.applyRedirects(inout)
 	if err != nil {
 		closeAll(closers)
@@ -68,7 +72,7 @@ func (e *expression) Start(inout driven.ForInputOutput, env driven.ForReadingEnv
 	}
 
 	var process external.Process
-	process, err = e.runCommand(inout, env)
+	process, err = e.runCommand(inout, env, history)
 	if err != nil {
 		closeAll(closers)
 		return nil, err
@@ -120,12 +124,16 @@ func (e *expression) applyRedirects(inout driven.ForInputOutput) (driven.ForInpu
 	return &rio, closers, nil
 }
 
-func (e *expression) runCommand(inout driven.ForInputOutput, env driven.ForReadingEnv) (process external.Process, err error) {
+func (e *expression) runCommand(
+	inout driven.ForInputOutput,
+	env driven.ForReadingEnv,
+	history driven.ForKeepingHistory,
+) (process external.Process, err error) {
 	cmd := e.args[0]
 	args := e.args[1:]
 
 	var found bool
-	if process, found, err = builtins.Execute(inout, env, cmd, args); found {
+	if process, found, err = builtins.Execute(inout, env, history, cmd, args); found {
 		return process, err
 	}
 

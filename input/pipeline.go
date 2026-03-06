@@ -13,7 +13,7 @@ import (
 
 type Pipeline interface {
 	Expressions() []Expression
-	Execute(inout driven.ForInputOutput, env driven.ForReadingEnv) error
+	Execute(inout driven.ForInputOutput, env driven.ForReadingEnv, history driven.ForKeepingHistory) error
 }
 
 func ParsePipeline(inp Reader, terminals []rune) (Pipeline, error) {
@@ -44,7 +44,11 @@ type pipeline struct {
 	exprs []Expression
 }
 
-func (p *pipeline) Execute(inout driven.ForInputOutput, env driven.ForReadingEnv) error {
+func (p *pipeline) Execute(
+	inout driven.ForInputOutput,
+	env driven.ForReadingEnv,
+	history driven.ForKeepingHistory,
+) error {
 	var stderr = inout.Stderr()
 	var nextIn = inout.Stdin()
 	var lastOut = inout.Stdout()
@@ -72,7 +76,7 @@ func (p *pipeline) Execute(inout driven.ForInputOutput, env driven.ForReadingEnv
 			}
 		}
 
-		waiter.process, err = expr.Start(&exprInout, env)
+		waiter.process, err = expr.Start(&exprInout, env, history)
 		if err != nil {
 			return err
 		}

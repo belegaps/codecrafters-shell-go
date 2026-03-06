@@ -16,13 +16,14 @@ var Builtins = map[string]BuiltinFn{}
 func Execute(
 	inout ports.ForInputOutput,
 	env ports.ForReadingEnv,
+	history ports.ForKeepingHistory,
 	cmd string,
 	args []string,
 ) (external.Process, bool, error) {
 	if command, found := Builtins[cmd]; !found {
 		return nil, false, os.ErrNotExist
 	} else {
-		process := newBuiltinProcess(inout, env, command, args)
+		process := newBuiltinProcess(inout, env, history, command, args)
 		return process, true, nil
 	}
 }
@@ -36,6 +37,7 @@ type builtinProcess struct {
 func newBuiltinProcess(
 	inout ports.ForInputOutput,
 	env ports.ForReadingEnv,
+	history ports.ForKeepingHistory,
 	command BuiltinFn,
 	args []string,
 ) *builtinProcess {
@@ -44,7 +46,7 @@ func newBuiltinProcess(
 	}
 
 	done := make(chan error)
-	go proc.runCommand(done, inout, env, command, args)
+	go proc.runCommand(done, inout, env, history, command, args)
 	go proc.eventLoop(done)
 	return &proc
 }
@@ -71,10 +73,11 @@ func (b *builtinProcess) runCommand(
 	done chan error,
 	inout ports.ForInputOutput,
 	env ports.ForReadingEnv,
+	history ports.ForKeepingHistory,
 	command BuiltinFn,
 	args []string,
 ) {
-	done <- command(inout, env, args)
+	done <- command(inout, env, history, args)
 }
 
 func (b *builtinProcess) eventLoop(done chan error) {
@@ -108,28 +111,28 @@ loop:
 var _ external.Process = (*builtinProcess)(nil)
 
 func init() {
-	Builtins["echo"] = func(inout ports.ForInputOutput, env ports.ForReadingEnv, args []string) error {
+	Builtins["echo"] = func(inout ports.ForInputOutput, _ ports.ForReadingEnv, _ ports.ForKeepingHistory, args []string) error {
 		return Echo(inout, args)
 	}
 
-	Builtins["exit"] = func(inout ports.ForInputOutput, env ports.ForReadingEnv, args []string) error {
+	Builtins["exit"] = func(_ ports.ForInputOutput, _ ports.ForReadingEnv, _ ports.ForKeepingHistory, _ []string) error {
 		return Exit()
 	}
 
-	Builtins["type"] = func(inout ports.ForInputOutput, env ports.ForReadingEnv, args []string) error {
+	Builtins["type"] = func(inout ports.ForInputOutput, env ports.ForReadingEnv, _ ports.ForKeepingHistory, args []string) error {
 		return Type(inout, env, args)
 	}
 
-	Builtins["pwd"] = func(inout ports.ForInputOutput, env ports.ForReadingEnv, args []string) error {
+	Builtins["pwd"] = func(inout ports.ForInputOutput, _ ports.ForReadingEnv, _ ports.ForKeepingHistory, _ []string) error {
 		return Pwd(inout, driven.ForManagingCwdAdapter)
 	}
 
-	Builtins["cd"] = func(inout ports.ForInputOutput, env ports.ForReadingEnv, args []string) error {
+	Builtins["cd"] = func(inout ports.ForInputOutput, _ ports.ForReadingEnv, _ ports.ForKeepingHistory, args []string) error {
 		return Cd(inout, driven.ForManagingCwdAdapter, args)
 	}
 
-	Builtins["history"] = func(_ ports.ForInputOutput, _ ports.ForReadingEnv, _ []string) error {
-		return History()
+	Builtins["history"] = func(inout ports.ForInputOutput, _ ports.ForReadingEnv, history ports.ForKeepingHistory, _ []string) error {
+		return History(inout, history)
 	}
 }
 

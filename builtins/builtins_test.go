@@ -68,8 +68,9 @@ func TestLongestCommonPrefix(t *testing.T) {
 func TestExecute(t *testing.T) {
 	inout := forinout.BufferedIO{}
 	env := driven.OsEnvironment()
+	history := driven.NewHistoryRepository()
 
-	process, found, err := Execute(&inout, env, "type", []string{"echo"})
+	process, found, err := Execute(&inout, env, history, "type", []string{"echo"})
 	require.NoError(t, err)
 	require.True(t, found)
 	defer mustClose(process)
@@ -88,9 +89,10 @@ func TestExecute(t *testing.T) {
 func TestMultipleWaiters(t *testing.T) {
 	inout := forinout.BufferedIO{}
 	env := driven.OsEnvironment()
+	history := driven.NewHistoryRepository()
 
 	process, found, err := Execute(
-		&inout, env, "echo", []string{"type", "is", "a", "shell", "builtin"})
+		&inout, env, history, "echo", []string{"type", "is", "a", "shell", "builtin"})
 	require.NoError(t, err)
 	require.True(t, found)
 	defer mustClose(process)

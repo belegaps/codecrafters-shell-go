@@ -5,6 +5,7 @@ import (
 	"io"
 
 	"github.com/codecrafters-io/shell-starter-go/linereader"
+	"github.com/codecrafters-io/shell-starter-go/ports/driven"
 )
 
 const EOF rune = -1
@@ -15,8 +16,11 @@ type Reader interface {
 	SkipWhitespace()
 }
 
-func ReadInput(lr *linereader.Instance) (Pipeline, error) {
-	reader, err := newReader(lr)
+func ReadInput(
+	lr *linereader.Instance,
+	history driven.ForKeepingHistory,
+) (Pipeline, error) {
+	reader, err := newReader(lr, history)
 	if err != nil {
 		return nil, err
 	}
@@ -24,16 +28,20 @@ func ReadInput(lr *linereader.Instance) (Pipeline, error) {
 	return ParsePipeline(reader, []rune{EOF, '\n', '\r'})
 }
 
-func newReader(lr *linereader.Instance) (Reader, error) {
-	reader := &inputReader{lr: lr}
+func newReader(
+	lr *linereader.Instance,
+	history driven.ForKeepingHistory,
+) (Reader, error) {
+	reader := &inputReader{lr: lr, history: history}
 	_ = reader.Next()
 	return reader, nil
 }
 
 type inputReader struct {
-	lr   *linereader.Instance
-	line []rune
-	idx  int
+	lr      *linereader.Instance
+	history driven.ForKeepingHistory
+	line    []rune
+	idx     int
 }
 
 func (i *inputReader) Current() rune {
@@ -52,6 +60,7 @@ func (i *inputReader) Next() rune {
 			i.line = []rune("exit\n")
 			i.idx = 0
 		} else if err == nil {
+			i.history.AddHistoryEntry(line)
 			i.line = []rune(line + "\n")
 			i.idx = 0
 		} else {
