@@ -137,3 +137,30 @@ func TestWriteHistory(t *testing.T) {
 		t.Errorf("expected %q; got %q", string(want), string(got))
 	}
 }
+
+func TestAppendHistory(t *testing.T) {
+	defer require.NoPanic(t)
+
+	tmpDir := t.TempDir()
+	historyFile := filepath.Join(tmpDir, ".history")
+
+	err := os.WriteFile(historyFile, []byte("four\nfive\n"), 0600)
+	require.NoError(t, err)
+
+	history := driven.NewHistoryRepository()
+	history.AddHistoryEntry("one")
+	history.AddHistoryEntry("two")
+	history.AddHistoryEntry("three")
+
+	inout := forinout.BufferedIO{}
+	err = History(&inout, history, []string{"-a", historyFile})
+	require.NoError(t, err)
+
+	want := []byte("four\nfive\none\ntwo\nthree\n")
+	got, err := os.ReadFile(historyFile)
+	require.NoError(t, err)
+
+	if !slices.Equal(got, want) {
+		t.Errorf("expected %q; got %q", string(want), string(got))
+	}
+}

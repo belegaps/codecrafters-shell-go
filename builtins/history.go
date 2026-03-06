@@ -31,6 +31,10 @@ func History(inout driven.ForInputOutput, history driven.ForKeepingHistory, args
 		return saveHistory(history.GetHistoryEntries(), fname.(string))
 	}
 
+	if fname, found := options["a"]; found {
+		return appendHistory(history.GetHistoryEntries(), fname.(string))
+	}
+
 	entries := history.GetHistoryEntries()
 	offset := 0
 	if count, found := options["num"]; found {
@@ -65,8 +69,16 @@ func loadHistory(historyFile string) ([]string, error) {
 	return lines, nil
 }
 
-func saveHistory(history []string, file string) error {
-	f, err := os.OpenFile(file, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
+func saveHistory(history []string, fname string) error {
+	return writeHistory(history, fname, os.O_WRONLY|os.O_CREATE|os.O_TRUNC)
+}
+
+func appendHistory(history []string, fname string) error {
+	return writeHistory(history, fname, os.O_WRONLY|os.O_CREATE|os.O_APPEND)
+}
+
+func writeHistory(history []string, file string, mode int) error {
+	f, err := os.OpenFile(file, mode, 0644)
 	if err != nil {
 		return err
 	}
@@ -92,7 +104,7 @@ func parseArgs(args []string) (map[string]any, error) {
 		if strings.HasPrefix(arg, "-") {
 			for _, ch := range arg[1:] {
 				switch ch {
-				case 'r', 'w':
+				case 'r', 'w', 'a':
 					if i+1 >= len(args) {
 						return nil, fmt.Errorf("missing argument for `-%c` option", ch)
 					}
