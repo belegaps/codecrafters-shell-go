@@ -52,8 +52,9 @@ func findCommand(inout driven.ForInputOutput, pathEnv string, arg0 string, args 
 }
 
 type externalProcess struct {
-	cmd  *exec.Cmd
-	wait chan chan error
+	errResult error
+	cmd       *exec.Cmd
+	wait      chan chan error
 }
 
 func newExternalProcess(cmd *exec.Cmd) *externalProcess {
@@ -73,11 +74,16 @@ func (e *externalProcess) Close() error {
 	return nil
 }
 
-func (e *externalProcess) Wait() error {
+func (e *externalProcess) Wait() (err error) {
 	ch := make(chan error)
+	defer func() {
+		if r := recover(); r != nil {
+			err = e.errResult
+		}
+		close(ch)
+	}()
 	e.wait <- ch
-	err := <-ch
-	close(ch)
+	err = <-ch
 	return err
 }
 
@@ -97,6 +103,7 @@ loop:
 		select {
 		case err = <-done:
 			exited = true
+			e.errResult = err
 			for _, waiter := range waiters {
 				waiter <- err
 			}
