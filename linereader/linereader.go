@@ -45,6 +45,10 @@ func (lr *Instance) Readline() (string, error) {
 	return lr.rl.Readline()
 }
 
+func (lr *Instance) AddHistory(line string) error {
+	return lr.rl.SaveHistory(line)
+}
+
 var _ io.Closer = (*Instance)(nil)
 
 func noopCompleter() *readline.PrefixCompleter {

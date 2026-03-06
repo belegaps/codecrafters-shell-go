@@ -13,13 +13,16 @@ import (
 func main() {
 	inout := &forinout.StandardIO{}
 	env := driven2.OsEnvironment()
-	history := driven2.NewHistoryRepository()
 
 	lr, err := linereader.NewLineReader(inout, env)
 	if err != nil {
 		panic(err)
 	}
 	defer mustClose(lr)
+
+	history := driven2.NewHistoryRepositoryEx(func(line string) {
+		_ = lr.AddHistory(line)
+	})
 
 	for {
 		pipeline, err := input.ReadInput(lr, history)

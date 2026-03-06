@@ -1,6 +1,9 @@
 package builtins
 
 import (
+	"os"
+	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/codecrafters-io/shell-starter-go/adapters/driven"
@@ -65,5 +68,48 @@ func TestLimitedOutput(t *testing.T) {
 	got := inout.Out.String()
 	if got != want {
 		t.Errorf("expected output %q; got %q", want, got)
+	}
+}
+
+func TestHistoryAddHook(t *testing.T) {
+	defer require.NoPanic(t)
+
+	var added []string
+	add := func(entry string) {
+		added = append(added, entry)
+	}
+
+	history := driven.NewHistoryRepositoryEx(add)
+
+	want := []string{"one", "two", "three"}
+	for _, entry := range want {
+		history.AddHistoryEntry(entry)
+	}
+
+	if !slices.Equal(want, added) {
+		t.Errorf("expected %q; got %q", want, added)
+	}
+}
+
+func TestReadHistory(t *testing.T) {
+	defer require.NoPanic(t)
+
+	tmpDir := t.TempDir()
+	historyFile := filepath.Join(tmpDir, ".history")
+
+	err := os.WriteFile(historyFile, []byte("one\ntwo\nthree\n"), 0600)
+	require.NoError(t, err)
+
+	inout := forinout.BufferedIO{}
+	history := driven.NewHistoryRepository()
+
+	err = History(&inout, history, []string{"-r", historyFile})
+	require.NoError(t, err)
+
+	want := []string{"one", "two", "three"}
+	got := history.GetHistoryEntries()
+
+	if !slices.Equal(want, got) {
+		t.Errorf("expected %q; got %q", want, got)
 	}
 }
