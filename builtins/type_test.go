@@ -11,15 +11,28 @@ import (
 )
 
 func TestBuiltinType(t *testing.T) {
-	want := "echo is a shell builtin\n"
+	builtins := []string{
+		"echo",
+		"exit",
+		"type",
+		"pwd",
+		"cd",
+		"history",
+	}
 
-	inout := &forinout.BufferedIO{}
-	err := Type(inout, nil, []string{"echo"})
-	expectNoErr(t, err)
+	for _, builtin := range builtins {
+		t.Run(fmt.Sprintf("type %s", builtin), func(t *testing.T) {
+			want := fmt.Sprintf("%s is a shell builtin\n", builtin)
 
-	got := inout.Out.String()
-	if got != want {
-		t.Errorf("expected output %q; got %q", want, got)
+			inout := &forinout.BufferedIO{}
+			err := Type(inout, nil, []string{builtin})
+			expectNoErr(t, err)
+
+			got := inout.Out.String()
+			if got != want {
+				t.Errorf("expected output %q; got %q", want, got)
+			}
+		})
 	}
 }
 

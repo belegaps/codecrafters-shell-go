@@ -127,6 +127,10 @@ func init() {
 	Builtins["cd"] = func(inout ports.ForInputOutput, env ports.ForReadingEnv, args []string) error {
 		return Cd(inout, driven.ForManagingCwdAdapter, args)
 	}
+
+	Builtins["history"] = func(_ ports.ForInputOutput, _ ports.ForReadingEnv, _ []string) error {
+		return History()
+	}
 }
 
 func AutoCompleter() readline.AutoCompleter {
