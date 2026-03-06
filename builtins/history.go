@@ -10,7 +10,7 @@ import (
 func History(inout driven.ForInputOutput, history driven.ForKeepingHistory, args []string) error {
 	entries := history.GetHistoryEntries()
 
-	offset := 1
+	offset := 0
 	if len(args) > 0 {
 		if n, err := strconv.Atoi(args[0]); err == nil && n < len(entries) {
 			offset = len(entries) - n

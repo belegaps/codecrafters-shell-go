@@ -33,8 +33,9 @@ func TestEmptyInput(t *testing.T) {
 
 	inout := &forinout.BufferedIO{}
 	env := driven2.OsEnvironment()
+	history := driven2.NewHistoryRepository()
 
-	err = p.Execute(inout, env)
+	err = p.Execute(inout, env, history)
 	require.NoError(t, err)
 }
 
@@ -58,7 +59,7 @@ func TestExecutePipeline(t *testing.T) {
 	inout := forinout.BufferedIO{}
 	err = pl.Execute(&inout, testEnv{
 		"PATH": os.Getenv("PATH"),
-	})
+	}, driven2.NewHistoryRepository())
 	require.NoError(t, err)
 
 	if strings.TrimSpace(inout.Out.String()) != "1-one\n2-two\n3-three" {
@@ -75,7 +76,7 @@ func TestFailingPipeline(t *testing.T) {
 	require.NoError(t, err)
 
 	inout := &forinout.BufferedIO{}
-	err = pl.Execute(inout, driven2.OsEnvironment())
+	err = pl.Execute(inout, driven2.OsEnvironment(), driven2.NewHistoryRepository())
 	require.Error(t, err)
 }
 
@@ -90,7 +91,8 @@ func TestFailingChangeDir(t *testing.T) {
 	require.NoError(t, err)
 
 	inout := &forinout.BufferedIO{}
-	err = pl.Execute(inout, driven2.OsEnvironment())
+
+	err = pl.Execute(inout, driven2.OsEnvironment(), driven2.NewHistoryRepository())
 	require.Error(t, err)
 
 	gotErr := inout.Err.String()

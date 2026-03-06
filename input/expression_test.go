@@ -54,8 +54,9 @@ func TestBuiltIn(t *testing.T) {
 
 	inout := &forinout.BufferedIO{}
 	env := driven.OsEnvironment()
+	history := driven.NewHistoryRepository()
 
-	process, err := exp.Start(inout, env)
+	process, err := exp.Start(inout, env, history)
 	require.NoError(t, err)
 	defer mustClose(t, process)
 
@@ -97,7 +98,9 @@ func testSimpleExecution(t *testing.T, inout *forinout.BufferedIO, env driven2.F
 	exp, err := parseExpresssion(t, fmt.Sprintf("ls -1 %s", tmpDir))
 	require.NoError(t, err)
 
-	exe, err := exp.Start(inout, env)
+	history := driven.NewHistoryRepository()
+
+	exe, err := exp.Start(inout, env, history)
 	require.NoError(t, err)
 	defer mustClose(t, exe)
 
@@ -171,7 +174,9 @@ func runExpression(
 ) error {
 	t.Helper()
 
-	exe, err := exp.Start(inout, env)
+	history := driven.NewHistoryRepository()
+
+	exe, err := exp.Start(inout, env, history)
 	require.NoError(t, err)
 	defer mustClose(t, exe)
 
