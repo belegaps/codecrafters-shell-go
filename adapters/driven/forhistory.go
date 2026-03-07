@@ -45,6 +45,9 @@ func (h *historyRepository) GetHistoryEntries() []string {
 func (h *historyRepository) ReadHistory(fname string) error {
 	contents, err := os.ReadFile(fname)
 	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
 		return err
 	}
 
