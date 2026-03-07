@@ -24,6 +24,14 @@ func main() {
 		_ = lr.AddHistory(line)
 	})
 
+	histfile := env.GetEnv("HISTFILE")
+	if histfile != "" {
+		err = history.ReadHistory(histfile)
+		if err != nil {
+			panic(err)
+		}
+	}
+
 	for {
 		pipeline, err := input.ReadInput(lr, history)
 		if err == nil {
