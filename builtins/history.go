@@ -2,7 +2,6 @@ package builtins
 
 import (
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 
@@ -16,23 +15,15 @@ func History(inout driven.ForInputOutput, history driven.ForKeepingHistory, args
 	}
 
 	if fname, found := options["r"]; found {
-		entries, err := loadHistory(fname.(string))
-		if err != nil {
-			return err
-		}
-
-		for _, entry := range entries {
-			history.AddHistoryEntry(entry)
-		}
-		return nil
+		return history.ReadHistory(fname.(string))
 	}
 
 	if fname, found := options["w"]; found {
-		return saveHistory(history.GetHistoryEntries(), fname.(string))
+		return history.WriteHistory(fname.(string))
 	}
 
 	if fname, found := options["a"]; found {
-		return appendHistory(history.GetHistoryEntries(), fname.(string))
+		return history.UpdateHistory(fname.(string))
 	}
 
 	entries := history.GetHistoryEntries()
@@ -41,6 +32,10 @@ func History(inout driven.ForInputOutput, history driven.ForKeepingHistory, args
 		offset = len(entries) - count.(int)
 	}
 
+	return listHistory(inout, entries, offset)
+}
+
+func listHistory(inout driven.ForInputOutput, entries []string, offset int) error {
 	stdout := inout.Stdout()
 	for i, entry := range entries[offset:] {
 		out := fmt.Sprintf("%5d  %s\n", i+offset+1, entry)
@@ -49,50 +44,6 @@ func History(inout driven.ForInputOutput, history driven.ForKeepingHistory, args
 			return err
 		}
 	}
-	return nil
-}
-
-func loadHistory(historyFile string) ([]string, error) {
-	contents, err := os.ReadFile(historyFile)
-	if err != nil {
-		return nil, err
-	}
-
-	var lines []string
-	for _, line := range strings.Split(string(contents), "\n") {
-		line = strings.TrimSpace(line)
-		if line != "" {
-			lines = append(lines, line)
-		}
-	}
-
-	return lines, nil
-}
-
-func saveHistory(history []string, fname string) error {
-	return writeHistory(history, fname, os.O_WRONLY|os.O_CREATE|os.O_TRUNC)
-}
-
-func appendHistory(history []string, fname string) error {
-	return writeHistory(history, fname, os.O_WRONLY|os.O_CREATE|os.O_APPEND)
-}
-
-func writeHistory(history []string, file string, mode int) error {
-	f, err := os.OpenFile(file, mode, 0644)
-	if err != nil {
-		return err
-	}
-	defer func(f *os.File) {
-		_ = f.Close()
-	}(f)
-
-	for _, line := range history {
-		_, err = f.WriteString(line + "\n")
-		if err != nil {
-			return err
-		}
-	}
-
 	return nil
 }
 
