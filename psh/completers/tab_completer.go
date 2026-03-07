@@ -2,6 +2,7 @@ package completers
 
 import (
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -35,7 +36,19 @@ func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune,
 		return line, pos, false
 	}
 
-	suffixes, common := t.delegate.Do(line, pos)
+	prefix, isCommand := findPrefix(line, pos)
+
+	var (
+		suffixes [][]rune
+		common   int
+	)
+
+	if isCommand {
+		suffixes, common = t.delegate.Do(line, pos)
+	} else {
+		suffixes, common = t.findFiles(string(prefix))
+	}
+
 	if len(suffixes) == 0 {
 		return line, pos, false
 	}
@@ -69,4 +82,73 @@ func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune,
 	t.refresh()
 
 	return line, pos + common, true
+}
+
+func (t *tabCompleter) findFiles(prefix string) (completions [][]rune, commonPrefix int) {
+	if !t.workingDir.IsAbs(prefix) {
+		cwd, err := t.workingDir.GetCwd()
+		if err != nil {
+			return nil, 0
+		}
+		prefix = filepath.Join(cwd, prefix)
+	}
+
+	filePrefix := filepath.Base(prefix)
+
+	dirEntries, err := os.ReadDir(filepath.Dir(prefix))
+	if err != nil {
+		return nil, 0
+	}
+
+	for _, de := range dirEntries {
+		if !strings.HasPrefix(de.Name(), filePrefix) {
+			continue
+		}
+
+		if de.IsDir() {
+			completions = append(completions, []rune(strings.TrimPrefix(de.Name(), filePrefix)+"/"))
+		} else {
+			completions = append(completions, []rune(strings.TrimPrefix(de.Name(), filePrefix)+" "))
+		}
+	}
+	return completions, LongestCommonPrefix(completions)
+}
+
+func findPrefix(line []rune, pos int) (prefix []rune, isCommand bool) {
+	state := 0
+	isCommand = true
+
+	for _, ch := range line[:pos] {
+		switch state {
+		case 0: // Initial whitespace
+			if ch == ' ' || ch == '\t' {
+				continue
+			}
+			prefix = []rune{ch}
+			state = 1
+
+		case 1: // command
+			if ch == ' ' || ch == '\t' {
+				isCommand = false
+				state = 2
+				continue
+			}
+			prefix = append(prefix, ch)
+
+		case 2: // inter-arg whitespace
+			if ch == ' ' || ch == '\t' {
+				continue
+			}
+			prefix = []rune{ch}
+			state = 3
+
+		case 3: // argument
+			if ch == ' ' || ch == '\t' {
+				state = 2
+				continue
+			}
+			prefix = append(prefix, ch)
+		}
+	}
+	return prefix, isCommand
 }
