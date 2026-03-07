@@ -6,18 +6,28 @@ import (
 	"strings"
 
 	"github.com/chzyer/readline"
+	"github.com/codecrafters-io/shell-starter-go/ports/driven"
 )
 
-func TabCompleter(completer readline.AutoCompleter, instance *readline.Instance) readline.Listener {
+// RefreshFn redraws the input line when called
+type RefreshFn func()
+
+func TabCompleter(
+	completer readline.AutoCompleter,
+	workingDir driven.ForManagingCwd,
+	refresh RefreshFn,
+) readline.Listener {
 	return &tabCompleter{
-		delegate: completer,
-		rl:       instance,
+		delegate:   completer,
+		workingDir: workingDir,
+		refresh:    refresh,
 	}
 }
 
 type tabCompleter struct {
-	delegate readline.AutoCompleter
-	rl       *readline.Instance
+	delegate   readline.AutoCompleter
+	workingDir driven.ForManagingCwd
+	refresh    RefreshFn
 }
 
 func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune, newPos int, ok bool) {
@@ -56,7 +66,7 @@ func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune,
 	_, _ = os.Stdout.Write([]byte("\n"))
 	_, _ = os.Stdout.Write([]byte(strings.Join(options, " ")))
 	_, _ = os.Stdout.Write([]byte("\n"))
-	t.rl.Refresh()
+	t.refresh()
 
 	return line, pos + common, true
 }

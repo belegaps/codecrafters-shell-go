@@ -13,8 +13,9 @@ import (
 func main() {
 	inout := &forinout.StandardIO{}
 	env := driven2.OsEnvironment()
+	wd := driven2.OsForManagingCwd{}
 
-	lr, err := linereader.NewLineReader(inout, env)
+	lr, err := linereader.NewLineReader(inout, env, wd)
 	if err != nil {
 		panic(err)
 	}

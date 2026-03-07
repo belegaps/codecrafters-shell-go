@@ -10,7 +10,7 @@ import (
 	"github.com/codecrafters-io/shell-starter-go/psh/completers"
 )
 
-func NewLineReader(inout driven.ForInputOutput, env driven.ForReadingEnv) (*Instance, error) {
+func NewLineReader(inout driven.ForInputOutput, env driven.ForReadingEnv, workingDir driven.ForManagingCwd) (*Instance, error) {
 	rl, err := readline.NewEx(&readline.Config{
 		AutoComplete: noopCompleter(),
 		Prompt:       "$ ",
@@ -26,7 +26,7 @@ func NewLineReader(inout driven.ForInputOutput, env driven.ForReadingEnv) (*Inst
 				builtins.AutoCompleter(),
 				files.AutoCompleter(env))))
 
-	rl.Config.Listener = completers.TabCompleter(completer, rl)
+	rl.Config.Listener = completers.TabCompleter(completer, workingDir, func() { rl.Refresh() })
 
 	return &Instance{
 		rl: rl,
