@@ -38,6 +38,121 @@ func TestCompleteSingleFile(t *testing.T) {
 	}
 }
 
+func TestCompleteSubDir(t *testing.T) {
+	tmpDir := t.TempDir()
+	subdir := filepath.Join(tmpDir, "subdir")
+
+	err := os.Mkdir(subdir, 0700)
+	require.NoError(t, err)
+
+	ac := &noopCompleter{}
+	wd := &workingDir{
+		cwd: tmpDir,
+	}
+
+	tc := TabCompleter(ac, wd, func() {})
+
+	line := []rune("cat sub")
+	newLine, newPos, ok := tc.OnChange(line, len(line), readline.CharTab)
+	require.True(t, ok)
+
+	if newPos != len(newLine) {
+		t.Errorf("newPos should have been %d, was %d", len(newLine), newPos)
+	}
+
+	want := "cat subdir/"
+	if string(newLine) != want {
+		t.Errorf("Expected completed line %q; got %q", want, string(newLine))
+	}
+}
+
+func TestCompleteSubSubDir(t *testing.T) {
+	tmpDir := t.TempDir()
+	subdir := filepath.Join(tmpDir, "subdir/subsubdir")
+
+	err := os.MkdirAll(subdir, 0700)
+	require.NoError(t, err)
+
+	ac := &noopCompleter{}
+	wd := &workingDir{
+		cwd: tmpDir,
+	}
+
+	tc := TabCompleter(ac, wd, func() {})
+
+	line := []rune("ls subdir/sub")
+	newLine, newPos, ok := tc.OnChange(line, len(line), readline.CharTab)
+	require.True(t, ok)
+
+	if newPos != len(newLine) {
+		t.Errorf("newPos should have been %d, was %d", len(newLine), newPos)
+	}
+
+	want := "ls subdir/subsubdir/"
+	if string(newLine) != want {
+		t.Errorf("Expected completed line %q; got %q", want, string(newLine))
+	}
+}
+
+func TestCompleteInitialSubDir(t *testing.T) {
+	tmpDir := t.TempDir()
+	subdir := filepath.Join(tmpDir, "subdir/subsubdir")
+
+	err := os.MkdirAll(subdir, 0700)
+	require.NoError(t, err)
+
+	ac := &noopCompleter{}
+	wd := &workingDir{
+		cwd: tmpDir,
+	}
+
+	tc := TabCompleter(ac, wd, func() {})
+
+	line := []rune("ls subdir/")
+	newLine, newPos, ok := tc.OnChange(line, len(line), readline.CharTab)
+	require.True(t, ok)
+
+	if newPos != len(newLine) {
+		t.Errorf("newPos should have been %d, was %d", len(newLine), newPos)
+	}
+
+	want := "ls subdir/subsubdir/"
+	if string(newLine) != want {
+		t.Errorf("Expected completed line %q; got %q", want, string(newLine))
+	}
+}
+
+func TestCompleteSubDirFile(t *testing.T) {
+	tmpDir := t.TempDir()
+	subdir := filepath.Join(tmpDir, "subdir")
+
+	err := os.Mkdir(subdir, 0700)
+	require.NoError(t, err)
+
+	err = os.WriteFile(filepath.Join(subdir, "some-file.md"), []byte("# Some Title!"), 0600)
+	require.NoError(t, err)
+
+	ac := &noopCompleter{}
+	wd := &workingDir{
+		cwd: tmpDir,
+	}
+
+	tc := TabCompleter(ac, wd, func() {})
+
+	line := []rune("cat subdir/so")
+	newLine, newPos, ok := tc.OnChange(line, len(line), readline.CharTab)
+	require.True(t, ok)
+
+	if newPos != len(newLine) {
+		t.Errorf("newPos should have been %d, was %d", len(newLine), newPos)
+	}
+
+	want := "cat subdir/some-file.md "
+	if string(newLine) != want {
+		t.Errorf("Expected completed line %q; got %q", want, string(newLine))
+	}
+}
+
 type noopCompleter struct{}
 
 func (n noopCompleter) Do(_ []rune, _ int) (newLine [][]rune, length int) {

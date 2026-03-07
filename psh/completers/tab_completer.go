@@ -85,33 +85,60 @@ func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune,
 }
 
 func (t *tabCompleter) findFiles(prefix string) (completions [][]rune, commonPrefix int) {
-	if !t.workingDir.IsAbs(prefix) {
-		cwd, err := t.workingDir.GetCwd()
-		if err != nil {
-			return nil, 0
-		}
-		prefix = filepath.Join(cwd, prefix)
+	path, err := t.makeAbsolute(prefix)
+	if err != nil {
+		return nil, 0
 	}
 
-	filePrefix := filepath.Base(prefix)
+	var (
+		baseName string
+		dirName  string
+	)
+	if strings.HasSuffix(path, string(os.PathSeparator)) {
+		baseName = ""
+		dirName = path
+	} else {
+		baseName = filepath.Base(path)
+		dirName = filepath.Dir(path)
+	}
 
-	dirEntries, err := os.ReadDir(filepath.Dir(prefix))
+	dirEntries, err := os.ReadDir(dirName)
 	if err != nil {
 		return nil, 0
 	}
 
 	for _, de := range dirEntries {
-		if !strings.HasPrefix(de.Name(), filePrefix) {
+		if !strings.HasPrefix(de.Name(), baseName) {
 			continue
 		}
 
 		if de.IsDir() {
-			completions = append(completions, []rune(strings.TrimPrefix(de.Name(), filePrefix)+"/"))
+			completions = append(completions, []rune(strings.TrimPrefix(de.Name(), baseName)+string(os.PathSeparator)))
 		} else {
-			completions = append(completions, []rune(strings.TrimPrefix(de.Name(), filePrefix)+" "))
+			completions = append(completions, []rune(strings.TrimPrefix(de.Name(), baseName)+" "))
 		}
 	}
 	return completions, LongestCommonPrefix(completions)
+}
+
+func (t *tabCompleter) makeAbsolute(path string) (absolutePath string, err error) {
+	if t.workingDir.IsAbs(path) {
+		return path, nil
+	}
+
+	hasSuffix := strings.HasSuffix(path, string(os.PathSeparator))
+
+	cwd, err := t.workingDir.GetCwd()
+	if err != nil {
+		return "", err
+	}
+
+	absolutePath = filepath.Join(cwd, path)
+	if hasSuffix {
+		absolutePath += string(os.PathSeparator)
+	}
+
+	return absolutePath, nil
 }
 
 func findPrefix(line []rune, pos int) (prefix []rune, isCommand bool) {
