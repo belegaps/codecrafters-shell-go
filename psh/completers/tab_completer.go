@@ -13,14 +13,16 @@ import (
 // RefreshFn redraws the input line when called
 type RefreshFn func()
 
-func TabCompleter(
+func NewTabCompleter(
 	completer readline.AutoCompleter,
 	workingDir driven.ForManagingCwd,
+	bellRinger driven.ForRingingTheBell,
 	refresh RefreshFn,
 ) readline.Listener {
 	return &tabCompleter{
 		delegate:   completer,
 		workingDir: workingDir,
+		bellRinger: bellRinger,
 		refresh:    refresh,
 	}
 }
@@ -28,6 +30,7 @@ func TabCompleter(
 type tabCompleter struct {
 	delegate   readline.AutoCompleter
 	workingDir driven.ForManagingCwd
+	bellRinger driven.ForRingingTheBell
 	refresh    RefreshFn
 }
 
@@ -47,6 +50,9 @@ func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune,
 		suffixes, common = t.delegate.Do(line, pos)
 	} else {
 		suffixes, common = t.findFiles(string(prefix))
+		if len(suffixes) == 0 {
+			t.bellRinger.YankTheRope()
+		}
 	}
 
 	if len(suffixes) == 0 {

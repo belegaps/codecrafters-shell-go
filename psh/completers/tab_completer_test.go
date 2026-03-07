@@ -21,8 +21,9 @@ func TestCompleteSingleFile(t *testing.T) {
 	wd := &workingDir{
 		cwd: tmpDir,
 	}
+	br := &noopBellRinger{}
 
-	tc := TabCompleter(ac, wd, func() {})
+	tc := NewTabCompleter(ac, wd, br, func() {})
 
 	line := []rune("cat re")
 	newLine, newPos, ok := tc.OnChange(line, len(line), readline.CharTab)
@@ -49,8 +50,9 @@ func TestCompleteSubDir(t *testing.T) {
 	wd := &workingDir{
 		cwd: tmpDir,
 	}
+	br := &noopBellRinger{}
 
-	tc := TabCompleter(ac, wd, func() {})
+	tc := NewTabCompleter(ac, wd, br, func() {})
 
 	line := []rune("cat sub")
 	newLine, newPos, ok := tc.OnChange(line, len(line), readline.CharTab)
@@ -77,8 +79,9 @@ func TestCompleteSubDirNoPrefix(t *testing.T) {
 	wd := &workingDir{
 		cwd: tmpDir,
 	}
+	br := &noopBellRinger{}
 
-	tc := TabCompleter(ac, wd, func() {})
+	tc := NewTabCompleter(ac, wd, br, func() {})
 
 	line := []rune("tree ")
 	newLine, newPos, ok := tc.OnChange(line, len(line), readline.CharTab)
@@ -105,8 +108,9 @@ func TestCompleteSubSubDir(t *testing.T) {
 	wd := &workingDir{
 		cwd: tmpDir,
 	}
+	br := &noopBellRinger{}
 
-	tc := TabCompleter(ac, wd, func() {})
+	tc := NewTabCompleter(ac, wd, br, func() {})
 
 	line := []rune("ls subdir/sub")
 	newLine, newPos, ok := tc.OnChange(line, len(line), readline.CharTab)
@@ -133,8 +137,9 @@ func TestCompleteInitialSubDir(t *testing.T) {
 	wd := &workingDir{
 		cwd: tmpDir,
 	}
+	br := &noopBellRinger{}
 
-	tc := TabCompleter(ac, wd, func() {})
+	tc := NewTabCompleter(ac, wd, br, func() {})
 
 	line := []rune("ls subdir/")
 	newLine, newPos, ok := tc.OnChange(line, len(line), readline.CharTab)
@@ -164,8 +169,9 @@ func TestCompleteSubDirFile(t *testing.T) {
 	wd := &workingDir{
 		cwd: tmpDir,
 	}
+	br := &noopBellRinger{}
 
-	tc := TabCompleter(ac, wd, func() {})
+	tc := NewTabCompleter(ac, wd, br, func() {})
 
 	line := []rune("cat subdir/so")
 	newLine, newPos, ok := tc.OnChange(line, len(line), readline.CharTab)
@@ -229,3 +235,10 @@ func (w *workingDir) GetHomeDir() (string, error) {
 }
 
 var _ driven.ForManagingCwd = (*workingDir)(nil)
+
+type noopBellRinger struct{}
+
+func (n *noopBellRinger) YankTheRope() {
+}
+
+var _ driven.ForRingingTheBell = (*noopBellRinger)(nil)

@@ -14,8 +14,9 @@ func main() {
 	inout := &forinout.StandardIO{}
 	env := driven2.OsEnvironment()
 	wd := driven2.OsForManagingCwd{}
+	br := driven2.NewBellRinger(inout)
 
-	lr, err := linereader.NewLineReader(inout, env, wd)
+	lr, err := linereader.NewLineReader(inout, env, wd, br)
 	if err != nil {
 		panic(err)
 	}
