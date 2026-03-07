@@ -66,6 +66,34 @@ func TestCompleteSubDir(t *testing.T) {
 	}
 }
 
+func TestCompleteSubDirNoPrefix(t *testing.T) {
+	tmpDir := t.TempDir()
+	subdir := filepath.Join(tmpDir, "subdir")
+
+	err := os.Mkdir(subdir, 0700)
+	require.NoError(t, err)
+
+	ac := &noopCompleter{}
+	wd := &workingDir{
+		cwd: tmpDir,
+	}
+
+	tc := TabCompleter(ac, wd, func() {})
+
+	line := []rune("tree ")
+	newLine, newPos, ok := tc.OnChange(line, len(line), readline.CharTab)
+	require.True(t, ok)
+
+	if newPos != len(newLine) {
+		t.Errorf("newPos should have been %d, was %d", len(newLine), newPos)
+	}
+
+	want := "tree subdir/"
+	if string(newLine) != want {
+		t.Errorf("Expected completed line %q; got %q", want, string(newLine))
+	}
+}
+
 func TestCompleteSubSubDir(t *testing.T) {
 	tmpDir := t.TempDir()
 	subdir := filepath.Join(tmpDir, "subdir/subsubdir")

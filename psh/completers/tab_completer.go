@@ -126,7 +126,7 @@ func (t *tabCompleter) makeAbsolute(path string) (absolutePath string, err error
 		return path, nil
 	}
 
-	hasSuffix := strings.HasSuffix(path, string(os.PathSeparator))
+	hasSuffix := path == "" || strings.HasSuffix(path, string(os.PathSeparator))
 
 	cwd, err := t.workingDir.GetCwd()
 	if err != nil {
@@ -157,6 +157,7 @@ func findPrefix(line []rune, pos int) (prefix []rune, isCommand bool) {
 		case 1: // command
 			if ch == ' ' || ch == '\t' {
 				isCommand = false
+				prefix = []rune{}
 				state = 2
 				continue
 			}
@@ -171,6 +172,7 @@ func findPrefix(line []rune, pos int) (prefix []rune, isCommand bool) {
 
 		case 3: // argument
 			if ch == ' ' || ch == '\t' {
+				prefix = []rune{}
 				state = 2
 				continue
 			}
