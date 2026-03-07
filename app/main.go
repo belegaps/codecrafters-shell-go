@@ -30,6 +30,10 @@ func main() {
 		if err != nil {
 			panic(err)
 		}
+
+		defer func() {
+			_ = history.UpdateHistory(histfile)
+		}()
 	}
 
 	for {
