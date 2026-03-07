@@ -27,6 +27,7 @@ func NewHistoryRepositoryEx(addHook func(string)) driven.ForKeepingHistory {
 		hooks: hooks{
 			add: addHook,
 		},
+		writeOffsets: make(map[string]int),
 	}
 }
 
