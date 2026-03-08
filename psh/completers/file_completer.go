@@ -57,7 +57,7 @@ func (fc *fileCompleter) findFiles(prefix string) (completions [][]rune, commonP
 			completions = append(completions, []rune(strings.TrimPrefix(de.Name(), baseName)+" "))
 		}
 	}
-	return completions, LongestCommonPrefix(completions)
+	return completions, len(prefix) + LongestCommonPrefix(completions)
 }
 
 func (fc *fileCompleter) makeAbsolute(path string) (absolutePath string, err error) {

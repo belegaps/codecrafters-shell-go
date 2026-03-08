@@ -63,7 +63,7 @@ func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune,
 		return newLine, pos + len(suffixes[0]), true
 	}
 
-	common -= pos
+	common -= len(prefix)
 	if common > 0 {
 		newLine = make([]rune, 0, len(line)+common)
 		newLine = append(newLine, line[:pos]...)
