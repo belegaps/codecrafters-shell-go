@@ -11,7 +11,6 @@ import (
 )
 
 func NewLineReader(
-	inout driven.ForInputOutput,
 	env driven.ForReadingEnv,
 	workingDir driven.ForManagingCwd,
 	bellRinger driven.ForRingingTheBell,
@@ -24,14 +23,20 @@ func NewLineReader(
 		return nil, err
 	}
 
-	completer := completers.SoundingCompleter(
-		inout,
+	commandCompleter := completers.SoundingCompleter(
+		bellRinger,
 		completers.DebounceCompleter(
 			completers.CombinedCompleter(
 				builtins.AutoCompleter(),
 				files.AutoCompleter(env))))
 
-	rl.Config.Listener = completers.NewTabCompleter(completer, workingDir, bellRinger, func() { rl.Refresh() })
+	fileCompleter := completers.SoundingCompleter(
+		bellRinger,
+		completers.DebounceCompleter(completers.NewFileCompleter(
+			workingDir)))
+
+	rl.Config.Listener = completers.NewTabCompleter(
+		commandCompleter, fileCompleter, workingDir, func() { rl.Refresh() })
 
 	return &Instance{
 		rl: rl,

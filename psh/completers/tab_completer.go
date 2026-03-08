@@ -2,7 +2,6 @@ package completers
 
 import (
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 
@@ -14,24 +13,24 @@ import (
 type RefreshFn func()
 
 func NewTabCompleter(
-	completer readline.AutoCompleter,
+	commandCompleter readline.AutoCompleter,
+	fileCompleter readline.AutoCompleter,
 	workingDir driven.ForManagingCwd,
-	bellRinger driven.ForRingingTheBell,
 	refresh RefreshFn,
 ) readline.Listener {
 	return &tabCompleter{
-		delegate:   completer,
-		workingDir: workingDir,
-		bellRinger: bellRinger,
-		refresh:    refresh,
+		cmdCompleter:  commandCompleter,
+		fileCompleter: fileCompleter,
+		workingDir:    workingDir,
+		refresh:       refresh,
 	}
 }
 
 type tabCompleter struct {
-	delegate   readline.AutoCompleter
-	workingDir driven.ForManagingCwd
-	bellRinger driven.ForRingingTheBell
-	refresh    RefreshFn
+	cmdCompleter  readline.AutoCompleter
+	fileCompleter readline.AutoCompleter
+	workingDir    driven.ForManagingCwd
+	refresh       RefreshFn
 }
 
 func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune, newPos int, ok bool) {
@@ -47,12 +46,9 @@ func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune,
 	)
 
 	if isCommand {
-		suffixes, common = t.delegate.Do(line, pos)
+		suffixes, common = t.cmdCompleter.Do(line, pos)
 	} else {
-		suffixes, common = t.findFiles(string(prefix))
-		if len(suffixes) == 0 {
-			t.bellRinger.YankTheRope()
-		}
+		suffixes, common = t.fileCompleter.Do(prefix, len(prefix))
 	}
 
 	if len(suffixes) == 0 {
@@ -88,63 +84,6 @@ func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune,
 	t.refresh()
 
 	return line, pos + common, true
-}
-
-func (t *tabCompleter) findFiles(prefix string) (completions [][]rune, commonPrefix int) {
-	path, err := t.makeAbsolute(prefix)
-	if err != nil {
-		return nil, 0
-	}
-
-	var (
-		baseName string
-		dirName  string
-	)
-	if strings.HasSuffix(path, string(os.PathSeparator)) {
-		baseName = ""
-		dirName = path
-	} else {
-		baseName = filepath.Base(path)
-		dirName = filepath.Dir(path)
-	}
-
-	dirEntries, err := os.ReadDir(dirName)
-	if err != nil {
-		return nil, 0
-	}
-
-	for _, de := range dirEntries {
-		if !strings.HasPrefix(de.Name(), baseName) {
-			continue
-		}
-
-		if de.IsDir() {
-			completions = append(completions, []rune(strings.TrimPrefix(de.Name(), baseName)+string(os.PathSeparator)))
-		} else {
-			completions = append(completions, []rune(strings.TrimPrefix(de.Name(), baseName)+" "))
-		}
-	}
-	return completions, LongestCommonPrefix(completions)
-}
-
-func (t *tabCompleter) makeAbsolute(path string) (absolutePath string, err error) {
-	if t.workingDir.IsAbs(path) {
-		return path, nil
-	}
-
-	hasSuffix := path == "" || strings.HasSuffix(path, string(os.PathSeparator))
-
-	cwd, err := t.workingDir.GetCwd()
-	if err != nil {
-		return "", err
-	}
-
-	absolutePath = filepath.Join(cwd, path)
-	if hasSuffix {
-		absolutePath += string(os.PathSeparator)
-	}
-
-	return absolutePath, nil
 }
 
 func findPrefix(line []rune, pos int) (prefix []rune, isCommand bool) {

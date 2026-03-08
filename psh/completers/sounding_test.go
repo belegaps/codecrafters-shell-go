@@ -3,17 +3,17 @@ package completers
 import (
 	"testing"
 
-	"github.com/codecrafters-io/shell-starter-go/adapters/driven/forinout"
+	"github.com/codecrafters-io/shell-starter-go/ports/driven"
 )
 
 func TestDelegatePassthrough(t *testing.T) {
-	inout := &forinout.BufferedIO{}
+	br := &noopRinger{}
 
 	delegate := cmpl{
 		commands: []string{"go", "git", "git-shell", "gopher"},
 	}
 
-	completer := SoundingCompleter(inout, delegate)
+	completer := SoundingCompleter(br, delegate)
 
 	completions, _ := completer.Do([]rune{'g'}, 1)
 	if len(completions) != 4 {
@@ -22,21 +22,30 @@ func TestDelegatePassthrough(t *testing.T) {
 }
 
 func TestSound(t *testing.T) {
-	inout := &forinout.BufferedIO{}
+	br := &noopRinger{}
 
 	delegate := cmpl{
 		commands: []string{"go", "git", "git-shell", "gopher"},
 	}
 
-	completer := SoundingCompleter(inout, delegate)
+	completer := SoundingCompleter(br, delegate)
 
 	completions, _ := completer.Do([]rune{'t'}, 1)
 	if len(completions) != 0 {
 		t.Errorf("expected 0 completions, got %q", completions)
 	}
 
-	out := inout.Out.Bytes()
-	if len(out) != 1 || out[0] != '\x07' {
-		t.Errorf("expected bell output, got %q", out)
+	if br.count != 1 {
+		t.Error("expected bell output, got nothing")
 	}
 }
+
+type noopRinger struct {
+	count int
+}
+
+func (n *noopRinger) YankTheRope() {
+	n.count++
+}
+
+var _ driven.ForRingingTheBell = (*noopRinger)(nil)

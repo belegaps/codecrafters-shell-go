@@ -16,7 +16,7 @@ func main() {
 	wd := driven2.OsForManagingCwd{}
 	br := driven2.NewBellRinger(inout)
 
-	lr, err := linereader.NewLineReader(inout, env, wd, br)
+	lr, err := linereader.NewLineReader(env, wd, br)
 	if err != nil {
 		panic(err)
 	}
