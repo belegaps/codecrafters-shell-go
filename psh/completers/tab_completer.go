@@ -38,7 +38,7 @@ func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune,
 		return line, pos, false
 	}
 
-	prefix, isCommand := findPrefix(line, pos)
+	prefix, _, isCommand := findPrefix(line, pos)
 
 	var (
 		suffixes [][]rune
@@ -74,7 +74,7 @@ func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune,
 
 	options := make([]string, 0, len(suffixes))
 	for _, suffix := range suffixes {
-		options = append(options, string(line[:pos])+string(suffix))
+		options = append(options, string(prefix)+string(suffix))
 	}
 	sort.Strings(options)
 
@@ -86,8 +86,9 @@ func (t *tabCompleter) OnChange(line []rune, pos int, key rune) (newLine []rune,
 	return line, pos + common, true
 }
 
-func findPrefix(line []rune, pos int) (prefix []rune, isCommand bool) {
+func findPrefix(line []rune, pos int) (prefix []rune, startPos int, isCommand bool) {
 	state := 0
+	startPos = 0
 	isCommand = true
 
 	for _, ch := range line[:pos] {
@@ -96,6 +97,7 @@ func findPrefix(line []rune, pos int) (prefix []rune, isCommand bool) {
 			if ch == ' ' || ch == '\t' {
 				continue
 			}
+			startPos = pos
 			prefix = []rune{ch}
 			state = 1
 
@@ -112,6 +114,7 @@ func findPrefix(line []rune, pos int) (prefix []rune, isCommand bool) {
 			if ch == ' ' || ch == '\t' {
 				continue
 			}
+			startPos = pos
 			prefix = []rune{ch}
 			state = 3
 
@@ -124,5 +127,5 @@ func findPrefix(line []rune, pos int) (prefix []rune, isCommand bool) {
 			prefix = append(prefix, ch)
 		}
 	}
-	return prefix, isCommand
+	return prefix, startPos, isCommand
 }
